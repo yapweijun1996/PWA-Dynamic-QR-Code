@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f2">
+  <title>Universal QR Generator</title>
+  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-brand" href="index.html" aria-label="Dynamic QR Studio home"><img src="assets/sample-logo.svg" alt="" width="38" height="38"><span>dynamic<span class="brand-accent">.</span><small>QR STUDIO</small></span></a>
+    <nav aria-label="Main navigation"><a href="index.html">Create</a><a href="universal-qr.html" aria-current="page">Universal</a><a href="qr-scanner.html">Scan <span aria-hidden="true">↗</span></a></nav>
+    <span class="local-badge"><span></span> Browser only</span>
+  </header>
+  <main class="workspace">
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> ONE CODE, MANY POSSIBILITIES</div><h1>Share it <em>simply.</em></h1><p>Turn a link, message, contact, or Wi-Fi network into a QR code on your device.</p></div><div class="heading-index" aria-hidden="true">02 <span>/ UNIVERSAL</span></div></div>
+    <div class="studio-grid universal-grid">
+      <section class="preview-card" aria-labelledby="universal-preview-heading">
+        <div class="card-top"><div><span class="section-kicker">YOUR QR CODE</span><h2 id="universal-preview-heading">Ready when you are</h2></div><span class="live-pill">Local only</span></div>
+        <div class="qr-stage"><div class="qr-paper universal-paper">
+          <svg class="flow-border" data-flow-style="classic" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect class="flow-border-track" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-one" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/></svg>
+          <div class="brand-name">Made to share</div>
+          <div class="qr-frame universal-frame"><canvas id="universal-canvas" width="360" height="360" role="img" aria-label="Generated QR code" hidden></canvas><div id="universal-placeholder" class="universal-placeholder"><span aria-hidden="true">⌗</span><strong>Your QR appears here</strong><small>Choose a type and add your content.</small></div></div>
+          <div class="paper-footer"><span></span> MADE ON YOUR DEVICE <span></span></div>
+        </div></div>
+        <div class="universal-preview-footer"><div><strong id="universal-status" role="status">Enter your content, then select Generate QR.</strong><small id="universal-info"></small></div><button id="universal-download" class="button button-secondary" type="button" disabled>Download PNG ↓</button></div>
+        <p id="universal-warning" class="universal-warning" role="status"></p>
+      </section>
+      <section class="settings-card" aria-labelledby="universal-content-heading">
+        <div class="settings-heading"><span class="section-kicker">CREATE YOUR CODE</span><h2 id="universal-content-heading">What will you share<span>?</span></h2><p>Your content stays in this browser. No account or backend needed.</p></div>
+        <form id="universal-form" class="universal-form">
+          <label class="field">QR type<select id="content-type" name="type">
+            <optgroup label="Basic"><option value="url">Website URL</option><option value="text">Plain text</option><option value="number">Number</option><option value="json">JSON</option><option value="xml">XML</option></optgroup>
+            <optgroup label="Communication"><option value="email">Email</option><option value="phone">Phone call</option><option value="sms">SMS</option><option value="whatsapp">WhatsApp</option></optgroup>
+            <optgroup label="Contact &amp; network"><option value="vcard">Contact (vCard)</option><option value="wifi">Wi-Fi</option></optgroup>
+            <optgroup label="Location &amp; events"><option value="location">GPS location</option><option value="event">Calendar event</option></optgroup>
+          </select></label>
+          <div id="content-fields" class="universal-fields"></div>
+          <details class="universal-advanced"><summary>Advanced options</summary>
+            <label class="field">QR color<select id="universal-color"><option value="#183d32">Forest green</option><option value="#111827">Black</option><option value="#173a70">Navy blue</option><option value="#532652">Plum</option></select></label>
+            <label class="field">Error correction<select id="correction-level"><option value="M">Medium · recommended</option><option value="L">Low · less dense</option><option value="Q">Quartile</option><option value="H">High · more dense</option></select></label>
+            <label class="field">Mask pattern<select id="universal-mask"><option value="auto">Auto · recommended</option><option value="rotate">Rotate every 4 seconds</option><option value="0">Mask 0</option><option value="1">Mask 1</option><option value="2">Mask 2</option><option value="3">Mask 3</option><option value="4">Mask 4</option><option value="5">Mask 5</option><option value="6">Mask 6</option><option value="7">Mask 7</option></select></label>
+            <p class="field-help">Mask rotation changes the pattern, not the content. It does not make the code expire or prevent copying.</p>
+          </details>
+          <div class="universal-actions"><button class="button button-primary" type="submit">Generate QR <span aria-hidden="true">↗</span></button><button class="button button-secondary" id="universal-clear" type="button">Clear</button></div>
+          <p class="universal-note"><span aria-hidden="true">✳</span> QR codes contain the information you enter. Anyone who scans one can read it.</p>
+        </form>
+      </section>
+    </div>
+    <footer class="site-footer"><span>PRIVATE BY DESIGN <span aria-hidden="true">✳</span></span><a href="qr-scanner.html">Open web scanner <span aria-hidden="true">↗</span></a></footer>
+  </main>
+  <script src="vendor/qrcode-generator/qrcode.js"></script>
+  <script src="universal-qr.js"></script>
+</body>
+</html>

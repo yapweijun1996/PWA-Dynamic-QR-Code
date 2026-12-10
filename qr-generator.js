@@ -25,12 +25,17 @@ const motionDuration = document.getElementById('motion-duration');
 const motionDurationLabel = document.getElementById('motion-duration-label');
 const previewMotion = document.getElementById('preview-motion');
 const motionNote = document.getElementById('motion-note');
+const maskMode = document.getElementById('mask-mode');
+const maskCurrent = document.getElementById('mask-current');
+const nextMask = document.getElementById('next-mask');
 let timer = null;
+let maskTimer = null;
 let pending = false;
 let currentValue = null;
 let logo = null;
 let logoRequest = 0;
 let currentMatrix = null;
+let currentMask = null;
 let previousMatrix = null;
 let validUntil = 0;
 let transitionFrame = null;
@@ -56,8 +61,8 @@ function createDynamicPayload(now, bytes) {
   return `Q1:${encodeBase32(bytes)}:${(now + 4000).toString(36).toUpperCase()}`;
 }
 
-function makeQr(value) {
-  const qr = qrcode(0, 'H'); qr.addData(value, 'Alphanumeric'); qr.make();
+function makeQr(value, mask) {
+  const qr = qrcode(0, 'H'); qr.addData(value, 'Alphanumeric'); qr.make(mask);
   if (qr.getModuleCount() !== 37) throw new Error('Unsupported QR size');
   return qr;
 }
@@ -189,7 +194,7 @@ function drawFinders(ctx, n, scale, quiet, shape, ink, coreOpacity = 1) {
 }
 
 function drawQr(value, preparedQr) {
-  const qr = preparedQr || makeQr(value);
+  const qr = preparedQr || makeQr(value, currentMask === null ? undefined : currentMask);
   const n = qr.getModuleCount(), scale = 8, quiet = 4;
   const selectedColor = color.value, selectedStyle = style.value;
   canvas.width = canvas.height = (n + quiet * 2) * scale;
@@ -392,6 +397,8 @@ function startDotTransition(from, to, motion) {
 
 function clearQr(message, isError = false) {
   stopTransition();
+  clearTimeout(maskTimer);
+  maskTimer = null;
   qrFrame.className = 'qr-frame';
   currentValue = null;
   validUntil = 0;
@@ -430,15 +437,21 @@ async function nextCode() {
     }
     const remaining = 4000 - (performance.now() - start);
     if (remaining <= 0) throw new Error('slow');
-    const preparedQr = makeQr(value);
+    let mask;
+    if (maskMode.value === 'cycle' || maskMode.value === 'rotate') mask = currentMask === null ? 0 : (currentMask + 1) % 8;
+    else if (maskMode.value !== 'auto') mask = Number(maskMode.value);
+    const preparedQr = makeQr(value, mask);
     const nextMatrix = captureMatrix(preparedQr);
     drawQr(value, preparedQr);
     previousMatrix = currentMatrix;
     currentMatrix = nextMatrix;
+    currentMask = preparedQr.getMaskPattern();
     currentValue = value;
     validUntil = start + 4000;
     status.textContent = 'Ready to scan.';
+    updateMaskStatus();
     animateRefresh();
+    scheduleMaskRotation();
     timer = setTimeout(nextCode, Math.max(0, 4000 - (performance.now() - start)));
   } catch (error) {
     clearQr('QR unavailable. Use a supported browser and try HTTPS or localhost.', true);
@@ -448,6 +461,59 @@ async function nextCode() {
     refresh.disabled = false;
   }
 }
+function updateMaskStatus() {
+  if (currentMask === null) { maskCurrent.textContent = 'Preparing mask…'; return; }
+  const mode = maskMode.value === 'auto' ? 'Auto' : maskMode.value === 'cycle' ? 'Cycle on refresh' : maskMode.value === 'rotate' ? 'Rotate in code' : 'Fixed';
+  maskCurrent.textContent = `${mode} · Mask ${currentMask}`;
+}
+
+function scheduleMaskRotation() {
+  clearTimeout(maskTimer);
+  maskTimer = null;
+  if (document.hidden || !currentValue || maskMode.value !== 'rotate' || validUntil - performance.now() <= 2250) return;
+  maskTimer = setTimeout(() => {
+    maskTimer = null;
+    if (document.hidden || !currentValue || pending || maskMode.value !== 'rotate' || performance.now() + 250 >= validUntil) return;
+    const prepared = makeQr(currentValue, (currentMask + 1) % 8);
+    const before = currentMatrix;
+    drawQr(currentValue, prepared);
+    previousMatrix = before;
+    currentMatrix = captureMatrix(prepared);
+    currentMask = prepared.getMaskPattern();
+    // Replace the complete code immediately to maximize the time available for scanning.
+    stopTransition();
+    updateMaskStatus();
+    scheduleMaskRotation();
+  }, 2000);
+}
+
+function applyMaskChoice() {
+  clearTimeout(maskTimer);
+  maskTimer = null;
+  if (!currentValue || pending) return;
+  if (performance.now() >= validUntil) { nextCode(); return; }
+  const requested = maskMode.value === 'auto' ? undefined
+    : maskMode.value === 'cycle' || maskMode.value === 'rotate' ? currentMask : Number(maskMode.value);
+  const prepared = makeQr(currentValue, requested === null ? undefined : requested);
+  const selected = prepared.getMaskPattern();
+  if (selected !== currentMask) {
+    const before = currentMatrix;
+    const after = captureMatrix(prepared);
+    drawQr(currentValue, prepared);
+    previousMatrix = before;
+    currentMatrix = after;
+    currentMask = selected;
+    animateRefresh();
+  }
+  updateMaskStatus();
+  scheduleMaskRotation();
+}
+maskMode.addEventListener('change', applyMaskChoice);
+nextMask.addEventListener('click', () => {
+  if (!currentValue || pending) return;
+  maskMode.value = String(currentMask === null ? 0 : (currentMask + 1) % 8);
+  applyMaskChoice();
+});
 refresh.addEventListener('click', nextCode);
 colorOptions.addEventListener('change', () => {
   styleOptions.style.setProperty('--qr-preview-color', color.value);

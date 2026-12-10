@@ -1,12 +1,22 @@
 # Dynamic QR Code
 
-A browser-only dynamic QR generator and web scanner. There is no backend, database, account, or attendance integration. QR generation and scanning happen on the device; scanned data is displayed locally and links are not opened automatically.
+A browser-only dynamic QR generator, universal content generator, and web scanner. There is no backend, database, account, or attendance integration. QR generation and scanning happen on the device; scanned data is displayed locally and links are not opened automatically.
 
 Open `index.html` to generate a code, and open `qr-scanner.html` on a camera-equipped device to scan it. Camera access requires permission and a secure context, such as HTTPS or localhost. For a local preview, run `python -m http.server 8000 --bind 127.0.0.1` in this directory, then visit `http://localhost:8000/`. To scan from another device, serve the files over HTTPS on an accessible host.
 
-Codes refresh every four seconds and contain a random 256-bit value and an expiry timestamp. The scanner keeps looking when it encounters an expired or malformed dynamic code; it also displays ordinary QR codes. Expiry relies on the scanner's clock and is self-reported by the code. It can be forged, and this browser-only demo cannot verify identity, prevent copying or replay, or enforce one-time use. Do not use it as an access or attendance security control.
+## Universal content
+
+Open `universal-qr.html` for website URLs, plain text, numbers, JSON, XML, email, phone calls, SMS, WhatsApp, Wi-Fi, vCard contacts, GPS locations, and calendar events. Website URLs also cover ordinary links to media, social profiles, menus, and forms. Format construction follows [ZXing's barcode content conventions](https://github.com/zxing/zxing/wiki/Barcode-Contents) and [RFC 6068](https://datatracker.ietf.org/doc/html/rfc6068) for mailto links. The contact generator emits vCard 3.0; calendar events use [iCalendar](https://www.rfc-editor.org/info/rfc5545/) and convert the creator's local date and time to UTC. Support for a particular action depends on the scanning app and device; test on the intended reader.
+
+These codes embed the supplied content directly and do not expire. The optional mask rotation only changes their appearance. Unicode content is encoded as UTF-8 with ECI assignment 26, as identified by [ZXing](https://github.com/zxing/zxing/blob/master/core/src/main/java/com/google/zxing/common/CharacterSetECI.java); reader support varies. Error correction and mask can be selected, and the completed QR can be downloaded as a PNG. To help keep codes usable on screen, inputs are limited to 600 UTF-8 bytes and generated symbols to version 15 (77 × 77 modules); some combinations reach that version limit sooner. Shorter content is more reliably scanned. XML document type declarations are not supported.
+
+The app does not store form data in a backend or browser storage. A downloaded image remains on the device, and anyone who scans or obtains it can read the encoded content, including Wi-Fi passwords. Do not encode secrets you are not prepared to share. The bundled scanner reserves the `Q1:` prefix for dynamic-code validation, so use another reader for unrelated content beginning with that prefix. Payment processing, secure authentication, access control, and single-use tickets are not implemented; they require their own service or verification protocol.
+
+On the dynamic generator page, codes refresh every four seconds and contain a random 256-bit value and an expiry timestamp. The scanner keeps looking when it encounters an expired or malformed dynamic code; it also displays ordinary QR codes. Expiry relies on the scanner's clock and is self-reported by the code. It can be forged, and this browser-only demo cannot verify identity, prevent copying or replay, or enforce one-time use. Do not use it as an access or attendance security control.
 
 The generator includes a sample SVG center logo, with controls to remove it, restore it, or upload a PNG, JPEG, or WebP image. It offers four QR colors and 12 data-module styles: dots, rounded, square, diamond, extra rounded, horizontal capsule, vertical capsule, connected rounded, connected square, soft dots, leaf, and organic fluid. The three finder patterns can independently be set together to square, rounded, circle, or hybrid; square is the default. Data-module and finder choices are also used during dot animations. Timing and alignment patterns retain their square shapes. The scanner should read the completed QR after the animation. Stylized finders, logo, module shape, camera, and display conditions can affect reliability; test the chosen combination on the intended device. Logo and customization choices stay in the current browser session.
+
+The **QR mask pattern** control supports automatic mask selection (the default), a fixed mask from 0 to 7, cycling when a new code is generated, or rotating within a code's lifetime. In the latter mode, when enough validity time remains, the completed QR is replaced with the next mask about two seconds after generation or activation, while the encoded data and expiry remain unchanged; the regular four-second token refresh continues independently. Rotation is skipped when the page is hidden or too close to expiry. **Next mask** re-encodes the current data with the next mask and selects it as fixed; it does not extend the token's expiry. Changing a mask changes the pattern, not the underlying data, and is not encryption or replay protection. A forced mask may be less readable than the automatic choice. The current payload uses alphanumeric encoding, version 5, and error correction level H. The vendored QR generator includes local extensions for mask selection and UTF-8 ECI; its existing automatic behavior and MIT license are retained.
 
 The **Border animation** section offers 30 effects grouped into classic, beam, liquid, aurora, and gradient styles. The classic effects follow the selected QR color; advanced effects use their own color palettes. Borders run independently of the four-second refresh and can be disabled with the border switch. On sufficiently large desktop screens, the QR preview stays visible while scrolling through the settings. Effects stay outside the QR's four-module white quiet zone; when reduced motion is requested, the moving light is hidden and a subtle static outline remains. The border is a visual cue and does not control camera focus or add security.
 
@@ -22,7 +32,11 @@ For a clearer camera image, display the QR at a useful size, use a dark foregrou
 
 ## Checks
 
-Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_dot_motion.js`, and `node tests/test_qr_scanner.js`. The bundled QR libraries retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`.
+Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_mask_rotation.js`, `node tests/test_universal_qr.js`, `node tests/test_qr_dot_motion.js`, and `node tests/test_qr_scanner.js`. The bundled QR libraries retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`.
+
+## Rust engine roadmap
+
+The proposed Universal Cross-platform Rust QR Engine V1.1 is documented in [task.md](task.md). It covers generation and reading through a shared Rust core and platform-specific adapters. This is a design plan; this project currently uses JavaScript and does not yet include a Rust or WebAssembly QR engine.
 
 ## GitHub Pages
 

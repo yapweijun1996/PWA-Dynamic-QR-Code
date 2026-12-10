@@ -30,12 +30,14 @@ jobs:
       - name: Check QR generation, motion, and scanner
         run: |
           node tests/test_qr_generator.js
+          node tests/test_qr_mask_rotation.js
+          node tests/test_universal_qr.js
           node tests/test_qr_dot_motion.js
           node tests/test_qr_scanner.js
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html qr-scanner.html qr-generator.js qr-scanner.js styles.css _site/
+          cp index.html universal-qr.html qr-scanner.html qr-generator.js universal-qr.js qr-scanner.js styles.css _site/
           cp -R assets vendor _site/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

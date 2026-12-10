@@ -37,6 +37,7 @@ var qrcode = function() {
     var _moduleCount = 0;
     var _dataCache = null;
     var _dataList = [];
+    var _maskPattern = null;
 
     var _this = {};
 
@@ -337,6 +338,10 @@ var qrcode = function() {
 
       for (var i = 0; i < dataList.length; i += 1) {
         var data = dataList[i];
+        if (data.getEciAssignment && data.getEciAssignment() === 26) {
+          buffer.put(7, 4); // ECI mode
+          buffer.put(26, 8); // UTF-8
+        }
         buffer.put(data.getMode(), 4);
         buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
         data.write(buffer);
@@ -399,6 +404,10 @@ var qrcode = function() {
       case 'Byte' :
         newData = qr8BitByte(data);
         break;
+      // Local extension: UTF-8 byte data with an explicit ECI designator.
+      case 'UTF8' :
+        newData = qr8BitByte(data, true);
+        break;
       case 'Kanji' :
         newData = qrKanji(data);
         break;
@@ -421,7 +430,12 @@ var qrcode = function() {
       return _moduleCount;
     };
 
-    _this.make = function() {
+    // Local extension: callers may choose a mask; omitted means the upstream auto selection.
+    _this.make = function(maskPattern) {
+      if (typeof maskPattern != 'undefined' &&
+          (typeof maskPattern != 'number' || maskPattern % 1 != 0 || maskPattern < 0 || maskPattern > 7)) {
+        throw new RangeError('maskPattern must be an integer from 0 to 7');
+      }
       if (_typeNumber < 1) {
         var typeNumber = 1;
 
@@ -431,6 +445,10 @@ var qrcode = function() {
 
           for (var i = 0; i < _dataList.length; i++) {
             var data = _dataList[i];
+            if (data.getEciAssignment && data.getEciAssignment() === 26) {
+              buffer.put(7, 4);
+              buffer.put(26, 8);
+            }
             buffer.put(data.getMode(), 4);
             buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
             data.write(buffer);
@@ -449,7 +467,13 @@ var qrcode = function() {
         _typeNumber = typeNumber;
       }
 
-      makeImpl(false, getBestMaskPattern() );
+      var selectedMask = (typeof maskPattern == 'undefined') ? getBestMaskPattern() : maskPattern;
+      makeImpl(false, selectedMask);
+      _maskPattern = selectedMask;
+    };
+
+    _this.getMaskPattern = function() {
+      return _maskPattern;
     };
 
     _this.createTableTag = function(cellSize, margin) {
@@ -1724,13 +1748,15 @@ var qrcode = function() {
   // qr8BitByte
   //---------------------------------------------------------------------
 
-  var qr8BitByte = function(data) {
+  var qr8BitByte = function(data, utf8Eci) {
 
     var _mode = QRMode.MODE_8BIT_BYTE;
     var _data = data;
-    var _bytes = qrcode.stringToBytes(data);
+    var _bytes = utf8Eci ? qrcode.stringToBytesFuncs['UTF-8'](data) : qrcode.stringToBytes(data);
 
     var _this = {};
+
+    if (utf8Eci) _this.getEciAssignment = function() { return 26; };
 
     _this.getMode = function() {
       return _mode;

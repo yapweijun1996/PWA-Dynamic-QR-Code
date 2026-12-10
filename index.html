@@ -11,7 +11,7 @@
 <body>
   <header class="site-header">
     <a class="site-brand" href="index.html" aria-label="Dynamic QR Studio home"><img src="assets/sample-logo.svg" alt="" width="38" height="38"><span>dynamic<span class="brand-accent">.</span><small>QR STUDIO</small></span></a>
-    <nav aria-label="Main navigation"><a href="index.html" aria-current="page">Create</a><a href="qr-scanner.html">Scan <span aria-hidden="true">↗</span></a></nav>
+    <nav aria-label="Main navigation"><a href="index.html" aria-current="page">Create</a><a href="universal-qr.html">Universal</a><a href="qr-scanner.html">Scan <span aria-hidden="true">↗</span></a></nav>
     <span class="local-badge"><span></span> Browser only</span>
   </header>
 
@@ -100,6 +100,12 @@
             <label class="border-choice"><input type="radio" name="border-style" value="mesh-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#638dff;--sample-b:#62bedb;--sample-c:#d093ae" aria-hidden="true"></span><span>Mesh Gradient</span></span></label>
             <label class="border-choice"><input type="radio" name="border-style" value="holographic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#ffa6d9;--sample-b:#9cf7d6;--sample-c:#b4a7ff" aria-hidden="true"></span><span>Holographic Gradient</span></span></label>
           </fieldset><p class="appearance-hint">Border motion runs independently of QR refresh.</p></div></details>
+        <details class="settings-section"><summary><span><span class="section-number">04</span> QR mask pattern</span></summary><div class="settings-content mask-settings">
+          <p class="field-help">Masks change the QR pattern without encrypting its data. Auto selects a low-penalty pattern.</p>
+          <label class="field">Mask mode<select id="mask-mode"><option value="auto">Auto (recommended)</option><option value="rotate">Rotate within each code</option><option value="cycle">Cycle on each refresh</option><option value="0">Mask 0</option><option value="1">Mask 1</option><option value="2">Mask 2</option><option value="3">Mask 3</option><option value="4">Mask 4</option><option value="5">Mask 5</option><option value="6">Mask 6</option><option value="7">Mask 7</option></select></label>
+          <div class="mask-actions"><span id="mask-current">Preparing mask…</span><button class="button button-secondary" id="next-mask" type="button">Next mask</button></div>
+          <p class="field-help">Rotate changes the mask while the code is valid, if time permits. Cycle changes it only when a new code is generated. Next mask changes the current pattern and selects a fixed mask. Forced masks may be harder to scan.</p>
+        </div></details>
         <div class="settings-foot"><span aria-hidden="true">✳</span><p><strong>Made for a quick preview.</strong><br>Codes are generated on this device. Expiry is not a security guarantee.</p></div>
       </aside>
     </div>
