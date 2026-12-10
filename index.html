@@ -3,92 +3,108 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dynamic QR Generator</title>
-  <style>
-    :root { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #192f2b; background: #eff5f0; --motion-duration: 900ms; }
-    body { min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
-    main { width: min(100%, 430px); padding: 24px; box-sizing: border-box; background: white; border: 1px solid #e2ebe3; border-radius: 24px; text-align: center; box-shadow: 0 18px 55px #315a4012; }
-    .eyebrow { font-size: 11px; letter-spacing: .14em; font-weight: 800; color: #698478; }
-    .brand-name { margin: 8px 0 0; color: #285c4c; font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    h1 { font-size: 27px; margin: 8px 0; letter-spacing: -.04em; }
-    .qr-frame { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 16px auto; }
-    canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-    .qr-transition { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .qr-transition[hidden] { display: none; }
-    .qr-frame.is-transitioning #qr { visibility: hidden; }
-    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-    button { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 10px; color: white; background: #285c4c; font: inherit; font-weight: 700; cursor: pointer; }
-    button:focus-visible { outline: 3px solid #70ae8b; outline-offset: 3px; }
-    .qr-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
-    #preview-motion { background: #e7f2e9; color: #285c4c; }
-    #motion-note { height: 2.8em; line-height: 1.4; }
-    details { margin: 12px auto; padding: 10px; border: 1px solid #dce8df; border-radius: 10px; text-align: left; }
-    summary { cursor: pointer; color: #285c4c; font-size: 14px; font-weight: 700; }
-    .settings { display: grid; gap: 9px; padding-top: 12px; color: #557267; font-size: 12px; }
-    .settings label { display: grid; gap: 4px; }
-    .settings select, .settings input { max-width: 100%; font: inherit; }
-    .settings button { justify-self: start; min-height: 32px; padding: 5px 10px; font-size: 12px; }
-    .motion-options { display: grid; gap: 9px; margin: 0; padding: 12px 0 2px; border: 0; font-size: 13px; color: #36594b; }
-    .motion-options label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-    .motion-options input { accent-color: #285c4c; }
-    #custom-status { min-height: 1.4em; margin: 0; }
-    p { color: #657f73; font-size: 12px; line-height: 1.4; }
-  </style>
+  <meta name="theme-color" content="#f5f7f2">
+  <title>Dynamic QR Studio</title>
+  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
-    <div class="eyebrow">BROWSER-ONLY · NO SERVER</div>
-    <div class="brand-name" id="brand-name">Your Brand</div>
-    <h1>Dynamic QR</h1>
-    <div class="qr-frame" id="qr-frame"><canvas id="qr" width="328" height="328" role="img" aria-label="Dynamic QR code"></canvas><canvas class="qr-transition" id="qr-transition" width="328" height="328" aria-hidden="true" hidden></canvas></div>
-    <div id="status" class="visually-hidden" role="status">Preparing a QR…</div>
-    <p class="qr-actions"><button id="refresh" type="button">Refresh QR</button><button id="preview-motion" type="button">Preview animation</button></p>
-    <p id="motion-note" role="status">Dots rearrange between codes. Scanning resumes when the animation finishes.</p>
-    <details><summary>Customize QR</summary>
-      <div class="settings">
-        <label>Brand name
-          <input id="brand-input" type="text" maxlength="32" value="Your Brand">
-        </label>
-        <label>QR color
-          <select id="qr-color"><option value="#183d32">Forest green</option><option value="#111827">Black</option><option value="#173a70">Navy blue</option><option value="#532652">Plum</option></select>
-        </label>
-        <label>Module style
-          <select id="qr-style"><option value="dots">Circular dots</option><option value="squares">Squares</option></select>
-        </label>
-        <label>Logo (PNG, JPEG or WebP; up to 2 MB)
-          <input id="qr-logo" type="file" accept="image/png,image/jpeg,image/webp">
-        </label>
-        <button id="remove-logo" type="button" disabled>Remove logo</button>
-        <p id="custom-status" role="status">Logo stays on this device.</p>
-      </div>
-    </details>
-    <details><summary>Refresh animation</summary>
-      <fieldset class="motion-options" aria-label="QR refresh animation">
-        <label><input type="radio" name="motion" value="dot-rearrange" checked> Dot Rearrange</label>
-        <label><input type="radio" name="motion" value="dot-morph"> Dot Morph</label>
-        <label><input type="radio" name="motion" value="cross-fade"> Cross Fade</label>
-        <label><input type="radio" name="motion" value="wave"> Wave Refresh</label>
-        <label><input type="radio" name="motion" value="scan-sweep"> Scan Sweep</label>
-        <label><input type="radio" name="motion" value="pulse"> Pulse Refresh</label>
-        <label><input type="radio" name="motion" value="pixel-shuffle"> Pixel Shuffle</label>
-        <label><input type="radio" name="motion" value="ring"> Expand Ring</label>
-        <label><input type="radio" name="motion" value="corners"> Corner Flash</label>
-        <label><input type="radio" name="motion" value="trace"> Border Reveal</label>
-        <label><input type="radio" name="motion" value="bar"> Progress Sweep</label>
-        <label><input type="radio" name="motion" value="dual"> Dual Sweep</label>
-        <label><input type="radio" name="motion" value="halo"> Soft Halo</label>
-        <label><input type="radio" name="motion" value="flash"> Border Flash</label>
-        <label><input type="radio" name="motion" value="brackets"> Focus Brackets</label>
-        <label><input type="radio" name="motion" value="none"> No animation</label>
-      </fieldset>
-      <label>Duration <output id="motion-duration-label" for="motion-duration">900 ms</output>
-        <input id="motion-duration" type="range" min="100" max="1200" step="50" value="900">
-      </label>
-    </details>
-    <p>Browser-only preview. Codes refresh every 4 seconds. Expiry is checked using the scanning device's clock and is not a security guarantee.</p>
-    <p><a href="qr-scanner.html">Open web QR scanner</a></p>
+  <header class="site-header">
+    <a class="site-brand" href="index.html" aria-label="Dynamic QR Studio home"><img src="assets/sample-logo.svg" alt="" width="38" height="38"><span>dynamic<span class="brand-accent">.</span><small>QR STUDIO</small></span></a>
+    <nav aria-label="Main navigation"><a href="index.html" aria-current="page">Create</a><a href="qr-scanner.html">Scan <span aria-hidden="true">↗</span></a></nav>
+    <span class="local-badge"><span></span> Browser only</span>
+  </header>
+
+  <main class="workspace">
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR QR WORKSPACE</div><h1>Make every scan <em>count.</em></h1><p>Create a dynamic QR that feels like your brand. It refreshes automatically, right in your browser.</p></div><div class="heading-index" aria-hidden="true">01 <span>/ CREATE</span></div></div>
+    <div class="studio-grid">
+      <section class="preview-card" aria-labelledby="preview-heading">
+        <div class="card-top"><div><span class="section-kicker">LIVE PREVIEW</span><h2 id="preview-heading">Your dynamic QR</h2></div><span class="live-pill"><span></span> Live</span></div>
+        <div class="qr-stage"><div class="qr-paper"><svg id="flow-border" class="flow-border" data-flow-style="classic" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="flow-spectrum" x1="0%" y1="0%" x2="100%" y2="100%"><stop class="flow-stop spectrum-a" offset="0%"/><stop class="flow-stop spectrum-b" offset="50%"/><stop class="flow-stop spectrum-c" offset="100%"/></linearGradient></defs><rect class="flow-border-track" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-one" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-two" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-three" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-four" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/></svg><div class="brand-name" id="brand-name">Your Brand</div><div class="qr-frame" id="qr-frame"><canvas id="qr" width="360" height="360" role="img" aria-label="Dynamic QR code"></canvas><canvas class="qr-transition" id="qr-transition" width="360" height="360" aria-hidden="true" hidden></canvas></div><div class="paper-footer"><span></span> READY TO SCAN <span></span></div></div></div>
+        <div id="status" class="visually-hidden" role="status">Preparing a QR…</div>
+        <div class="preview-bottom"><div class="refresh-info"><span class="refresh-icon" aria-hidden="true">↻</span><div><strong>Always fresh</strong><small>Automatically refreshes every 4 seconds</small></div></div><div class="preview-actions"><button class="button button-secondary" id="preview-motion" type="button">Preview motion</button><button class="button button-primary" id="refresh" type="button"><span aria-hidden="true">↻</span> Refresh QR</button></div></div>
+        <p id="motion-note" class="motion-note" role="status">Dots rearrange between codes. Scanning resumes when the animation finishes.</p>
+      </section>
+
+      <aside class="settings-card" aria-labelledby="settings-heading">
+        <div class="settings-heading"><span class="section-kicker">MAKE IT YOURS</span><h2 id="settings-heading">Fine-tune your QR<span>.</span></h2><p>Shape the look, then choose how it moves.</p></div>
+        <details class="settings-section" open><summary><span><span class="section-number">01</span> Appearance</span></summary>
+          <div class="settings-content"><label class="field">Brand name<input id="brand-input" type="text" maxlength="32" value="Your Brand"></label>
+            <fieldset id="qr-color" class="appearance-field"><legend>QR color <span>Choose a palette</span></legend><div class="color-options">
+              <label class="color-choice"><input type="radio" name="qr-color" value="#183d32" checked><span class="color-swatch" style="--swatch:#183d32"></span><span>Forest</span></label>
+              <label class="color-choice"><input type="radio" name="qr-color" value="#111827"><span class="color-swatch" style="--swatch:#111827"></span><span>Ink</span></label>
+              <label class="color-choice"><input type="radio" name="qr-color" value="#173a70"><span class="color-swatch" style="--swatch:#173a70"></span><span>Midnight</span></label>
+              <label class="color-choice"><input type="radio" name="qr-color" value="#532652"><span class="color-swatch" style="--swatch:#532652"></span><span>Plum</span></label>
+            </div></fieldset>
+            <fieldset id="qr-style" class="appearance-field"><legend>Module style <span>Choose a shape</span></legend><div class="shape-options">
+              <label class="shape-choice"><input type="radio" name="qr-style" value="dots" checked><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="3" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-dots)"/></svg><span>Dots</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="rounded"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-rounded" width="8" height="8" patternUnits="userSpaceOnUse"><rect x=".5" y=".5" width="7" height="7" rx="2" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-rounded)"/></svg><span>Rounded</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="squares"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-squares" width="8" height="8" patternUnits="userSpaceOnUse"><rect x=".5" y=".5" width="7" height="7" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-squares)"/></svg><span>Square</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="diamond"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-diamond" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M4 0 8 4 4 8 0 4Z" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-diamond)"/></svg><span>Diamond</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="extra-rounded"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-extra-rounded" width="8" height="8" patternUnits="userSpaceOnUse"><rect x=".2" y=".2" width="7.6" height="7.6" rx="3" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-extra-rounded)"/></svg><span>Extra Rounded</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="horizontal-capsule"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-horizontal" width="8" height="8" patternUnits="userSpaceOnUse"><rect x=".2" y="1.1" width="7.6" height="5.8" rx="2.9" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-horizontal)"/></svg><span>Horizontal Capsule</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="vertical-capsule"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-vertical" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="1.1" y=".2" width="5.8" height="7.6" rx="2.9" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-vertical)"/></svg><span>Vertical Capsule</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="connected-rounded"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><rect x="0" y="0" width="16" height="8" rx="2"/><rect x="24" y="0" width="8" height="16" rx="2"/><rect x="8" y="8" width="8" height="16" rx="2"/><rect x="16" y="16" width="16" height="8" rx="2"/><rect x="0" y="24" width="16" height="8" rx="2"/><rect x="24" y="24" width="8" height="8" rx="2"/></svg><span>Connected Rounded</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="connected-square"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 0h16v8H0zM24 0h8v16h-8zM8 8h8v16H8zM16 16h16v8H16zM0 24h16v8H0zM24 24h8v8h-8z"/></svg><span>Connected Square</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="soft-dots"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-soft-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="3.1" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-soft-dots)"/></svg><span>Soft Dots</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="leaf"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-leaf" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M.4 .4H3C6 .4 7.6 2 7.6 5v2.6H5C2 7.6 .4 6 .4 3Z" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-leaf)"/></svg><span>Leaf</span></span></label>
+              <label class="shape-choice"><input type="radio" name="qr-style" value="organic-fluid"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true" fill="currentColor"><circle cx="4" cy="4" r="4.2"/><circle cx="12" cy="4" r="4.2"/><circle cx="28" cy="4" r="4.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="28" cy="12" r="4.2"/><circle cx="12" cy="20" r="4.2"/><circle cx="20" cy="20" r="4.2"/><circle cx="28" cy="20" r="4.2"/><circle cx="4" cy="28" r="4.2"/><circle cx="12" cy="28" r="4.2"/><circle cx="28" cy="28" r="4.2"/></svg><span>Organic Fluid</span></span></label>
+            </div><p class="appearance-hint">Timing and alignment marks stay square for scanning.</p></fieldset>
+            <fieldset id="finder-style" class="appearance-field"><legend>Finder style <span>Choose a corner design</span></legend><div class="finder-options">
+              <label class="shape-choice"><input type="radio" name="finder-style" value="square" checked><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" fill="currentColor"/><rect x="5.3" y="5.3" width="21.4" height="21.4" fill="#fff"/><rect x="9.6" y="9.6" width="12.8" height="12.8" fill="currentColor"/></svg><span>Square</span></span></label>
+              <label class="shape-choice"><input type="radio" name="finder-style" value="rounded"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="6.6" fill="currentColor"/><rect x="5.3" y="5.3" width="21.4" height="21.4" rx="4.7" fill="#fff"/><rect x="9.6" y="9.6" width="12.8" height="12.8" rx="2.8" fill="currentColor"/></svg><span>Rounded</span></span></label>
+              <label class="shape-choice"><input type="radio" name="finder-style" value="circle"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="currentColor"/><circle cx="16" cy="16" r="10.7" fill="#fff"/><circle cx="16" cy="16" r="6.4" fill="currentColor"/></svg><span>Circle</span></span></label>
+              <label class="shape-choice"><input type="radio" name="finder-style" value="hybrid"><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8.4" fill="currentColor"/><rect x="5.3" y="5.3" width="21.4" height="21.4" rx="6" fill="#fff"/><circle cx="16" cy="16" r="6.7" fill="currentColor"/></svg><span>Hybrid</span></span></label>
+            </div><p class="appearance-hint">Square is the most traditional option. Test your chosen style on the intended device.</p></fieldset>
+            <div class="logo-settings"><div class="logo-heading"><div><strong>Center logo</strong><small>A little personality, built in.</small></div><img src="assets/sample-logo.svg" alt="Sample logo" width="40" height="40"></div><label class="upload-label" for="qr-logo">Choose your own image <span>↗</span></label><input id="qr-logo" class="file-input" type="file" accept="image/png,image/jpeg,image/webp"><div class="logo-actions"><button class="text-button" id="sample-logo" type="button">Use sample</button><button class="text-button" id="remove-logo" type="button" disabled>Remove logo</button></div><p id="custom-status" class="field-help" role="status">Loading sample logo… PNG, JPEG or WebP, up to 2 MB.</p></div>
+          </div>
+        </details>
+        <details class="settings-section"><summary><span><span class="section-number">02</span> Refresh animation</span></summary><div class="settings-content"><p class="field-help">Choose how the dots transition between codes.</p><fieldset class="motion-options" aria-label="QR refresh animation">
+          <label><input type="radio" name="motion" value="dot-rearrange" checked> Dot Rearrange</label><label><input type="radio" name="motion" value="dot-morph"> Dot Morph</label><label><input type="radio" name="motion" value="cross-fade"> Cross Fade</label><label><input type="radio" name="motion" value="wave"> Wave Refresh</label><label><input type="radio" name="motion" value="scan-sweep"> Scan Sweep</label><label><input type="radio" name="motion" value="pulse"> Pulse Refresh</label><label><input type="radio" name="motion" value="pixel-shuffle"> Pixel Shuffle</label><label><input type="radio" name="motion" value="ring"> Expand Ring</label><label><input type="radio" name="motion" value="corners"> Corner Flash</label><label><input type="radio" name="motion" value="trace"> Border Reveal</label><label><input type="radio" name="motion" value="bar"> Progress Sweep</label><label><input type="radio" name="motion" value="dual"> Dual Sweep</label><label><input type="radio" name="motion" value="halo"> Soft Halo</label><label><input type="radio" name="motion" value="flash"> Border Flash</label><label><input type="radio" name="motion" value="brackets"> Focus Brackets</label><label><input type="radio" name="motion" value="none"> No animation</label>
+        </fieldset><label class="duration-label" for="motion-duration">Duration <output id="motion-duration-label">900 ms</output></label><input id="motion-duration" class="range" type="range" min="100" max="1200" step="50" value="900"></div></details>
+        <details class="settings-section"><summary><span><span class="section-number">03</span> Border animation</span></summary><div class="settings-content"><label class="flow-option"><span><strong>Animated border</strong><small>Choose a style; advanced effects use their own colors.</small></span><input id="flow-enabled" type="checkbox" checked><span class="flow-toggle" aria-hidden="true"></span></label>
+          <fieldset id="border-style" class="border-options"><legend>Border style</legend>
+            <div class="border-group-label">Classic effects</div>
+            <label class="border-choice"><input type="radio" name="border-style" value="classic" checked><span class="border-card"><span class="border-sample" data-sample="classic" aria-hidden="true"></span><span>Classic Beam</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="comet"><span class="border-card"><span class="border-sample" data-sample="comet" aria-hidden="true"></span><span>Comet Trail</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="dual"><span class="border-card"><span class="border-sample" data-sample="dual" aria-hidden="true"></span><span>Dual Beam</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="counter"><span class="border-card"><span class="border-sample" data-sample="counter" aria-hidden="true"></span><span>Counter Flow</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="neon"><span class="border-card"><span class="border-sample" data-sample="neon" aria-hidden="true"></span><span>Neon Glow</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="breathing"><span class="border-card"><span class="border-sample" data-sample="breathing" aria-hidden="true"></span><span>Breathing Border</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="dashed"><span class="border-card"><span class="border-sample" data-sample="dashed" aria-hidden="true"></span><span>Dashed Flow</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="ping-pong"><span class="border-card"><span class="border-sample" data-sample="ping-pong" aria-hidden="true"></span><span>Ping Pong Beam</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="aurora"><span class="border-card"><span class="border-sample" data-sample="aurora" aria-hidden="true"></span><span>Aurora Flow</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="corner-chase"><span class="border-card"><span class="border-sample" data-sample="corner-chase" aria-hidden="true"></span><span>Corner Chase</span></span></label>
+            <div class="border-group-label">Border beam</div>
+            <label class="border-choice"><input type="radio" name="border-style" value="quantum"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#12d9b0" aria-hidden="true"></span><span>Quantum Beam</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="triple-orbit"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#30cf83" aria-hidden="true"></span><span>Triple Orbit</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="photon-collision"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#e849a5" aria-hidden="true"></span><span>Photon Collision</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="elastic-beam"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#8a70ec" aria-hidden="true"></span><span>Elastic Beam</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="laser-sweep"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#11dca7" aria-hidden="true"></span><span>Laser Sweep</span></span></label>
+            <div class="border-group-label">Liquid border</div>
+            <label class="border-choice"><input type="radio" name="border-style" value="liquid-mercury"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#879bb2" aria-hidden="true"></span><span>Liquid Mercury</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="liquid-emerald"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#10b77c" aria-hidden="true"></span><span>Liquid Emerald</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="viscous-flow"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#f08a36" aria-hidden="true"></span><span>Viscous Flow</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="liquid-wave"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#00d7ba;--sample-b:#489fff;--sample-c:#245fff" aria-hidden="true"></span><span>Liquid Wave</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="plasma-fusion"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#ff5f8c;--sample-b:#ec51c8;--sample-c:#a755ff" aria-hidden="true"></span><span>Plasma Fusion</span></span></label>
+            <div class="border-group-label">Aurora border</div>
+            <label class="border-choice"><input type="radio" name="border-style" value="northern-lights"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#4be6a2;--sample-b:#10cfdf;--sample-c:#4278ff" aria-hidden="true"></span><span>Northern Lights</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="nebula-aurora"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#ff59bc;--sample-b:#a36aff;--sample-c:#536bff" aria-hidden="true"></span><span>Nebula Aurora</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="solar-aurora"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#f7d46b;--sample-b:#ffad46;--sample-c:#ff634c" aria-hidden="true"></span><span>Solar Aurora</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="ocean-aurora"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#3d90ff;--sample-b:#1dd6ef;--sample-c:#00dcb5" aria-hidden="true"></span><span>Ocean Aurora</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="polar-halo"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#96c3ff;--sample-b:#c8f3ff;--sample-c:#6a9aff" aria-hidden="true"></span><span>Polar Halo</span></span></label>
+            <div class="border-group-label">Gradient border</div>
+            <label class="border-choice"><input type="radio" name="border-style" value="chromatic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#9a5cff;--sample-b:#ff57b9;--sample-c:#25c9f4" aria-hidden="true"></span><span>Chromatic Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="prismatic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#45e6b2;--sample-b:#ff80d5;--sample-c:#8867ff" aria-hidden="true"></span><span>Prismatic Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="metallic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#8f7756;--sample-b:#e7c88c;--sample-c:#ad8b54" aria-hidden="true"></span><span>Metallic Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="mesh-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#638dff;--sample-b:#62bedb;--sample-c:#d093ae" aria-hidden="true"></span><span>Mesh Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="holographic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#ffa6d9;--sample-b:#9cf7d6;--sample-c:#b4a7ff" aria-hidden="true"></span><span>Holographic Gradient</span></span></label>
+          </fieldset><p class="appearance-hint">Border motion runs independently of QR refresh.</p></div></details>
+        <div class="settings-foot"><span aria-hidden="true">✳</span><p><strong>Made for a quick preview.</strong><br>Codes are generated on this device. Expiry is not a security guarantee.</p></div>
+      </aside>
+    </div>
+    <footer class="site-footer"><span>DESIGNED TO MOVE <span aria-hidden="true">✳</span></span><a href="qr-scanner.html">Ready to scan? Open scanner <span aria-hidden="true">↗</span></a></footer>
   </main>
-  <script src="vendor/qrcode-generator/qrcode.js"></script>
-  <script src="qr-generator.js"></script>
+  <script src="vendor/qrcode-generator/qrcode.js"></script><script src="qr-generator.js"></script>
 </body>
 </html>

@@ -1,16 +1,24 @@
 'use strict';
 const canvas = document.getElementById('qr');
 const qrFrame = document.getElementById('qr-frame');
+const flowBorder = document.getElementById('flow-border');
+const flowEnabled = document.getElementById('flow-enabled');
+const borderOptions = document.getElementById('border-style');
 const context = canvas.getContext('2d');
 const transition = document.getElementById('qr-transition');
 const transitionContext = transition.getContext('2d');
 const status = document.getElementById('status');
 const refresh = document.getElementById('refresh');
-const color = document.getElementById('qr-color');
-const style = document.getElementById('qr-style');
+const colorOptions = document.getElementById('qr-color');
+const styleOptions = document.getElementById('qr-style');
+const finderOptions = document.getElementById('finder-style');
+const color = { get value() { return colorOptions.querySelector('input:checked').value; } };
+const style = { get value() { return styleOptions.querySelector('input:checked').value; } };
+const finderStyle = { get value() { return finderOptions.querySelector('input:checked').value; } };
 const brandInput = document.getElementById('brand-input');
 const brandName = document.getElementById('brand-name');
 const logoInput = document.getElementById('qr-logo');
+const sampleLogo = document.getElementById('sample-logo');
 const removeLogo = document.getElementById('remove-logo');
 const customStatus = document.getElementById('custom-status');
 const motionDuration = document.getElementById('motion-duration');
@@ -116,28 +124,99 @@ function localDotProgress(motion, point, n, progress) {
   return progress;
 }
 
+// Draw data modules separately from the finder, timing, and alignment patterns.
+function drawModule(ctx, shape, left, top, scale, size = 1) {
+  const unit = scale * size;
+  const cx = left + scale / 2, cy = top + scale / 2;
+  if (shape === 'connected-square' || shape === 'squares') {
+    const width = unit * (shape === 'squares' ? 0.92 : 1);
+    ctx.fillRect(cx - width / 2, cy - width / 2, width, width);
+    return;
+  }
+  ctx.beginPath();
+  if (shape === 'diamond') {
+    const radius = unit * 0.51;
+    ctx.moveTo(cx, cy - radius); ctx.lineTo(cx + radius, cy);
+    ctx.lineTo(cx, cy + radius); ctx.lineTo(cx - radius, cy); ctx.closePath();
+  } else if (shape === 'dots' || shape === 'soft-dots' || shape === 'organic-fluid') {
+    const radius = shape === 'dots' ? 0.43 : shape === 'soft-dots' ? 0.39 : 0.52;
+    ctx.arc(cx, cy, unit * radius, 0, Math.PI * 2);
+  } else {
+    let width = unit * 0.88, height = width, radius = unit * 0.25;
+    if (shape === 'extra-rounded') { width = height = unit * 0.96; radius = unit * 0.38; }
+    if (shape === 'connected-rounded') { width = height = unit; radius = unit * 0.27; }
+    if (shape === 'horizontal-capsule') { width = unit * 0.96; height = unit * 0.72; radius = height / 2; }
+    if (shape === 'vertical-capsule') { width = unit * 0.72; height = unit * 0.96; radius = width / 2; }
+    if (shape === 'leaf') { width = height = unit * 0.92; radius = [unit * 0.06, unit * 0.42, unit * 0.06, unit * 0.42]; }
+    ctx.roundRect(cx - width / 2, cy - height / 2, width, height, radius);
+  }
+  ctx.fill();
+}
+
+function drawFinders(ctx, n, scale, quiet, shape, ink, coreOpacity = 1) {
+  // Clear the finder regions and their one-module separators first.
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#fff';
+  for (const [x, y] of [[0, 0], [n - 8, 0], [0, n - 8]]) {
+    ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, 8 * scale, 8 * scale);
+  }
+  function layer(x, y, size, rounded, circular, cornerRadius = 0.22) {
+    if (!rounded && !circular) { ctx.fillRect(x, y, size, size); return; }
+    ctx.beginPath();
+    if (circular) ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
+    else ctx.roundRect(x, y, size, size, size * cornerRadius);
+    ctx.fill();
+  }
+  const roundOuter = shape === 'rounded' || shape === 'hybrid';
+  const roundCore = shape === 'rounded';
+  const circleOuter = shape === 'circle';
+  const circleCore = shape === 'circle' || shape === 'hybrid';
+  const outerRadius = shape === 'hybrid' ? 0.28 : 0.22;
+  // The mixed shape needs a slightly larger core to remain detectable.
+  const coreInset = shape === 'hybrid' ? 1.94 : 2;
+  const coreSize = shape === 'hybrid' ? 3.12 : 3;
+  for (const [x, y] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
+    const left = (x + quiet) * scale, top = (y + quiet) * scale;
+    ctx.fillStyle = ink;
+    layer(left, top, 7 * scale, roundOuter, circleOuter, outerRadius);
+    ctx.fillStyle = '#fff';
+    layer(left + scale, top + scale, 5 * scale, roundOuter, circleOuter, outerRadius);
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = coreOpacity;
+    layer(left + coreInset * scale, top + coreInset * scale, coreSize * scale, roundCore, circleCore);
+    ctx.globalAlpha = 1;
+  }
+}
+
 function drawQr(value, preparedQr) {
   const qr = preparedQr || makeQr(value);
   const n = qr.getModuleCount(), scale = 8, quiet = 4;
+  const selectedColor = color.value, selectedStyle = style.value;
   canvas.width = canvas.height = (n + quiet * 2) * scale;
   context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height);
-  context.fillStyle = color.value;
+  context.fillStyle = selectedColor;
+  // Some styles extend slightly past their cell; keep the quiet zone clear.
+  context.save();
+  context.beginPath();
+  context.rect(quiet * scale, quiet * scale, n * scale, n * scale);
+  context.clip();
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     if (!qr.isDark(y, x)) continue;
     const finder = (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
     const timing = x === 6 || y === 6;
-    // A 43-byte payload at level H is version 5, with one alignment pattern.
+    // The version 5 code has one alignment pattern.
     const alignment = x >= n - 9 && x <= n - 5 && y >= n - 9 && y <= n - 5;
-    if (style.value === 'squares' || finder || timing || alignment) {
+    if (finder) continue;
+    if (timing || alignment) {
       context.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
     } else {
-      context.beginPath();
-      context.arc((x + quiet + 0.5) * scale, (y + quiet + 0.5) * scale, scale * 0.43, 0, Math.PI * 2);
-      context.fill();
+      drawModule(context, selectedStyle, (x + quiet) * scale, (y + quiet) * scale, scale);
     }
   }
+  drawFinders(context, n, scale, quiet, finderStyle.value, selectedColor);
+  context.restore();
   if (logo) {
-    const box = Math.floor(n * 0.16) * scale;
+    const box = Math.floor(n * 0.19) * scale;
     const left = Math.floor((canvas.width - box) / 2);
     const padding = scale;
     context.fillStyle = '#fff'; context.fillRect(left, left, box, box);
@@ -158,21 +237,16 @@ function stopTransition() {
 
 function renderDotTransition(plan, progress, locatorOpacity = 0.2, motion = 'dot-rearrange') {
   const n = plan.n, scale = 8, quiet = 4;
+  const selectedColor = color.value, selectedStyle = style.value;
   const t = progress * progress * (3 - 2 * progress);
   transitionContext.globalAlpha = 1;
   transitionContext.fillStyle = '#fff';
   transitionContext.fillRect(0, 0, transition.width, transition.height);
-  transitionContext.fillStyle = color.value;
+  transitionContext.fillStyle = selectedColor;
   function dot(x, y, alpha, size = 1) {
     if (alpha <= 0 || size <= 0) return;
     transitionContext.globalAlpha = Math.max(0, Math.min(1, alpha));
-    if (style.value === 'squares') {
-      transitionContext.fillRect((x + quiet + (1 - size) / 2) * scale, (y + quiet + (1 - size) / 2) * scale, scale * size, scale * size);
-    } else {
-      transitionContext.beginPath();
-      transitionContext.arc((x + quiet + 0.5) * scale, (y + quiet + 0.5) * scale, scale * 0.43 * size, 0, Math.PI * 2);
-      transitionContext.fill();
-    }
+    drawModule(transitionContext, selectedStyle, (x + quiet) * scale, (y + quiet) * scale, scale, size);
   }
   for (const p of plan.stationary) dot(p.x, p.y, 1);
   if (['dot-rearrange', 'dot-morph', 'pixel-shuffle', 'brackets'].includes(motion)) {
@@ -215,36 +289,23 @@ function renderDotTransition(plan, progress, locatorOpacity = 0.2, motion = 'dot
     transitionContext.fillRect((i + quiet) * scale, (6 + quiet) * scale, scale, scale);
     transitionContext.fillRect((6 + quiet) * scale, (i + quiet) * scale, scale, scale);
   }
-  transitionContext.fillStyle = color.value;
+  transitionContext.fillStyle = selectedColor;
   for (let i = 8; i < n - 8; i++) {
     if (plan.matrix.cells[6 * n + i]) transitionContext.fillRect((i + quiet) * scale, (6 + quiet) * scale, scale, scale);
     if (plan.matrix.cells[i * n + 6]) transitionContext.fillRect((6 + quiet) * scale, (i + quiet) * scale, scale, scale);
   }
   // Draw locators last so moving data dots cannot cover them.
-  transitionContext.fillStyle = '#fff';
-  for (const [x, y] of [[0, 0], [n - 8, 0], [0, n - 8]]) {
-    transitionContext.fillRect((x + quiet) * scale, (y + quiet) * scale, 8 * scale, 8 * scale);
-  }
-  transitionContext.fillStyle = color.value;
-  for (const [x, y] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
-    transitionContext.fillRect((x + quiet) * scale, (y + quiet) * scale, 7 * scale, 7 * scale);
-    transitionContext.fillStyle = '#fff';
-    transitionContext.fillRect((x + quiet + 1) * scale, (y + quiet + 1) * scale, 5 * scale, 5 * scale);
-    transitionContext.fillStyle = color.value;
-    transitionContext.globalAlpha = locatorOpacity;
-    transitionContext.fillRect((x + quiet + 2) * scale, (y + quiet + 2) * scale, 3 * scale, 3 * scale);
-    transitionContext.globalAlpha = 1;
-  }
+  drawFinders(transitionContext, n, scale, quiet, finderStyle.value, selectedColor, locatorOpacity);
   const alignment = n - 9;
   transitionContext.fillRect((alignment + quiet) * scale, (alignment + quiet) * scale, 5 * scale, 5 * scale);
   transitionContext.fillStyle = '#fff';
   transitionContext.fillRect((alignment + quiet + 1) * scale, (alignment + quiet + 1) * scale, 3 * scale, 3 * scale);
-  transitionContext.fillStyle = color.value;
+  transitionContext.fillStyle = selectedColor;
   transitionContext.globalAlpha = locatorOpacity;
   transitionContext.fillRect((alignment + quiet + 2) * scale, (alignment + quiet + 2) * scale, scale, scale);
   transitionContext.globalAlpha = 1;
   if (logo) {
-    const box = Math.floor(n * 0.16) * scale, left = Math.floor((transition.width - box) / 2), padding = scale;
+    const box = Math.floor(n * 0.19) * scale, left = Math.floor((transition.width - box) / 2), padding = scale;
     transitionContext.fillStyle = '#fff'; transitionContext.fillRect(left, left, box, box);
     const ratio = Math.min((box - 2 * padding) / logo.naturalWidth, (box - 2 * padding) / logo.naturalHeight);
     const width = logo.naturalWidth * ratio, height = logo.naturalHeight * ratio;
@@ -388,8 +449,33 @@ async function nextCode() {
   }
 }
 refresh.addEventListener('click', nextCode);
-color.addEventListener('change', () => { if (currentValue) drawQr(currentValue); });
-style.addEventListener('change', () => { if (currentValue) drawQr(currentValue); });
+colorOptions.addEventListener('change', () => {
+  styleOptions.style.setProperty('--qr-preview-color', color.value);
+  finderOptions.style.setProperty('--qr-preview-color', color.value);
+  flowBorder.style.setProperty('--flow-color', color.value);
+  borderOptions.style.setProperty('--flow-color', color.value);
+  if (currentValue) drawQr(currentValue);
+});
+styleOptions.addEventListener('change', () => { if (currentValue) drawQr(currentValue); });
+finderOptions.addEventListener('change', () => { if (currentValue) drawQr(currentValue); });
+function syncFlowBorder() {
+  flowBorder.toggleAttribute('hidden', !flowEnabled.checked);
+  borderOptions.disabled = !flowEnabled.checked;
+}
+flowEnabled.addEventListener('change', syncFlowBorder);
+const gradientBorderStyles = new Set(['liquid-wave', 'plasma-fusion', 'northern-lights', 'nebula-aurora', 'solar-aurora', 'ocean-aurora', 'polar-halo', 'chromatic-gradient', 'prismatic-gradient', 'metallic-gradient', 'mesh-gradient', 'holographic-gradient']);
+function syncBorderStyle() {
+  const selected = borderOptions.querySelector('input:checked').value;
+  flowBorder.dataset.flowStyle = selected;
+  flowBorder.toggleAttribute('data-gradient', gradientBorderStyles.has(selected));
+}
+borderOptions.addEventListener('change', syncBorderStyle);
+syncFlowBorder();
+syncBorderStyle();
+flowBorder.style.setProperty('--flow-color', color.value);
+borderOptions.style.setProperty('--flow-color', color.value);
+styleOptions.style.setProperty('--qr-preview-color', color.value);
+finderOptions.style.setProperty('--qr-preview-color', color.value);
 document.querySelectorAll('input[name="motion"]').forEach(input => input.addEventListener('change', () => { if (currentValue) animateRefresh(); }));
 motionDuration.addEventListener('input', () => {
   qrFrame.style.setProperty('--motion-duration', `${motionDuration.value}ms`);
@@ -415,6 +501,23 @@ previewMotion.addEventListener('click', () => {
   }
 });
 brandInput.addEventListener('input', () => { brandName.textContent = brandInput.value.trim() || 'Your Brand'; });
+function loadSampleLogo() {
+  const request = ++logoRequest;
+  const image = new Image();
+  image.onload = () => {
+    if (request !== logoRequest) return;
+    logo = image;
+    logoInput.value = '';
+    removeLogo.disabled = false;
+    customStatus.textContent = 'Sample logo is on. Test scanning after changing a logo.';
+    if (currentValue) drawQr(currentValue);
+  };
+  image.onerror = () => {
+    if (request === logoRequest) customStatus.textContent = 'Could not load the sample logo.';
+  };
+  image.src = 'assets/sample-logo.svg';
+}
+sampleLogo.addEventListener('click', loadSampleLogo);
 logoInput.addEventListener('change', () => {
   const file = logoInput.files[0];
   const request = ++logoRequest;
@@ -447,7 +550,7 @@ removeLogo.addEventListener('click', () => {
   logo = null;
   logoInput.value = '';
   removeLogo.disabled = true;
-  customStatus.textContent = 'Logo stays on this device.';
+  customStatus.textContent = 'Logo removed. Choose an image or restore the sample.';
   if (currentValue) drawQr(currentValue);
 });
 document.addEventListener('visibilitychange', () => {
@@ -458,4 +561,5 @@ document.addEventListener('visibilitychange', () => {
     nextCode();
   }
 });
+loadSampleLogo();
 nextCode();

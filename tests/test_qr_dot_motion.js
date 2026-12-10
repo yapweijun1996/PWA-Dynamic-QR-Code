@@ -44,25 +44,41 @@ const context = {
   globalAlpha: 1, fillStyle: '',
   fillRect(...args) { operations.push(['rect', this.fillStyle, this.globalAlpha, ...args]); },
   beginPath() {},
+  moveTo(...args) { this.currentArc = args; },
+  lineTo(...args) { this.currentArc.push(...args); },
+  closePath() {},
   arc(...args) { this.currentArc = args; },
+  roundRect(...args) { this.currentArc = args; },
   fill() { operations.push(['dot', this.fillStyle, this.globalAlpha, ...this.currentArc]); },
 };
 Object.assign(sandbox, {
   transition: { width: 360, height: 360 }, transitionContext: context,
-  color: { value: '#183d32' }, style: { value: 'dots' }, logo: null,
+  color: { value: '#183d32' }, style: { value: 'dots' }, finderStyle: { value: 'square' }, logo: null,
 });
 const renderer = source.slice(source.indexOf('function renderDotTransition('), source.indexOf('function showWaitingDots('));
 vm.runInContext(renderer, sandbox);
-for (const motion of ['dot-rearrange', 'dot-morph', 'cross-fade', 'wave', 'scan-sweep', 'pulse', 'pixel-shuffle', 'ring', 'corners', 'trace', 'bar', 'dual', 'halo', 'flash', 'brackets']) {
-  const frames = new Set();
-  for (const progress of [0.2, 0.5, 0.8]) {
-    operations = [];
-    sandbox.renderDotTransition(plan, progress, 0.2, motion);
-    for (const [x, y] of timing) {
-      assert.ok(operations.some(op => op[0] === 'rect' && op[1] === '#183d32' && op[2] === 1 && op[3] === (x + 4) * 8 && op[4] === (y + 4) * 8 && op[5] === 8 && op[6] === 8), `${motion} must retain the timing patterns`);
-    }
-    frames.add(JSON.stringify(operations));
-  }
-  assert.ok(frames.size > 1, `${motion} must change data-dot geometry or opacity`);
+for (const finder of ['square', 'rounded', 'circle', 'hybrid']) {
+  operations = [];
+  sandbox.drawFinders(context, n, 8, 4, finder, '#183d32', 0.2);
+  assert.equal(operations.filter(op => op[0] === 'rect' && op[1] === '#fff' && op[5] === 64 && op[6] === 64).length, 3, `${finder}: retain all three white separators`);
+  assert.equal(operations.filter(op => op[1] === '#183d32' && op[2] === 0.2).length, 3, `${finder}: fade all three locator centers`);
 }
-console.log('PASS: dot endpoints, directional ordering, and all 15 motion renderers');
+for (const finder of ['square', 'rounded', 'circle', 'hybrid']) {
+  sandbox.finderStyle.value = finder;
+  for (const moduleStyle of ['dots', 'rounded', 'squares', 'diamond', 'extra-rounded', 'horizontal-capsule', 'vertical-capsule', 'connected-rounded', 'connected-square', 'soft-dots', 'leaf', 'organic-fluid']) {
+    sandbox.style.value = moduleStyle;
+    for (const motion of ['dot-rearrange', 'dot-morph', 'cross-fade', 'wave', 'scan-sweep', 'pulse', 'pixel-shuffle', 'ring', 'corners', 'trace', 'bar', 'dual', 'halo', 'flash', 'brackets']) {
+      const frames = new Set();
+      for (const progress of [0.2, 0.5, 0.8]) {
+        operations = [];
+        sandbox.renderDotTransition(plan, progress, 0.2, motion);
+        for (const [x, y] of timing) {
+          assert.ok(operations.some(op => op[0] === 'rect' && op[1] === '#183d32' && op[2] === 1 && op[3] === (x + 4) * 8 && op[4] === (y + 4) * 8 && op[5] === 8 && op[6] === 8), `${motion} must retain the timing patterns`);
+        }
+        frames.add(JSON.stringify(operations));
+      }
+      assert.ok(frames.size > 1, `${moduleStyle}: ${motion} must change data-dot geometry or opacity`);
+    }
+  }
+}
+console.log('PASS: dot endpoints, directional ordering, and all 15 motion renderers across 12 module and four finder styles');
