@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const qrcode = require('../vendor/qrcode-generator/qrcode.js');
+const source = fs.readFileSync(path.resolve(__dirname, '../qr-generator.js'), 'utf8');
+const sandbox = { qrcode };
+vm.createContext(sandbox);
+vm.runInContext(source.slice(source.indexOf('function encodeBase32('), source.indexOf('function reservedModule(')), sandbox);
+assert.equal(sandbox.encodeBase32(Buffer.from('f')), 'MY');
+assert.equal(sandbox.encodeBase32(Buffer.from('foobar')), 'MZXW6YTBOI');
+const now = 1796889600000;
+const payload = sandbox.createDynamicPayload(now, Buffer.alloc(32, 255));
+assert.match(payload, /^Q1:[A-Z2-7]{52}:[0-9A-Z]+$/);
+assert.equal(parseInt(payload.split(':')[2], 36), now + 4000);
+assert.equal(sandbox.makeQr(payload).getModuleCount(), 37);
+assert.notEqual(payload, sandbox.createDynamicPayload(now, Buffer.alloc(32, 254)));
+console.log('PASS: base32, four-second expiry, random payload, and QR size');

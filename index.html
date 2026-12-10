@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dynamic QR Generator</title>
+  <style>
+    :root { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #192f2b; background: #eff5f0; --motion-duration: 900ms; }
+    body { min-height: 100dvh; margin: 0; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
+    main { width: min(100%, 430px); padding: 24px; box-sizing: border-box; background: white; border: 1px solid #e2ebe3; border-radius: 24px; text-align: center; box-shadow: 0 18px 55px #315a4012; }
+    .eyebrow { font-size: 11px; letter-spacing: .14em; font-weight: 800; color: #698478; }
+    .brand-name { margin: 8px 0 0; color: #285c4c; font-size: 15px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    h1 { font-size: 27px; margin: 8px 0; letter-spacing: -.04em; }
+    .qr-frame { position: relative; width: min(100%, 300px); aspect-ratio: 1; margin: 16px auto; }
+    canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+    .qr-transition { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .qr-transition[hidden] { display: none; }
+    .qr-frame.is-transitioning #qr { visibility: hidden; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+    button { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 10px; color: white; background: #285c4c; font: inherit; font-weight: 700; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #70ae8b; outline-offset: 3px; }
+    .qr-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+    #preview-motion { background: #e7f2e9; color: #285c4c; }
+    #motion-note { height: 2.8em; line-height: 1.4; }
+    details { margin: 12px auto; padding: 10px; border: 1px solid #dce8df; border-radius: 10px; text-align: left; }
+    summary { cursor: pointer; color: #285c4c; font-size: 14px; font-weight: 700; }
+    .settings { display: grid; gap: 9px; padding-top: 12px; color: #557267; font-size: 12px; }
+    .settings label { display: grid; gap: 4px; }
+    .settings select, .settings input { max-width: 100%; font: inherit; }
+    .settings button { justify-self: start; min-height: 32px; padding: 5px 10px; font-size: 12px; }
+    .motion-options { display: grid; gap: 9px; margin: 0; padding: 12px 0 2px; border: 0; font-size: 13px; color: #36594b; }
+    .motion-options label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .motion-options input { accent-color: #285c4c; }
+    #custom-status { min-height: 1.4em; margin: 0; }
+    p { color: #657f73; font-size: 12px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">BROWSER-ONLY · NO SERVER</div>
+    <div class="brand-name" id="brand-name">Your Brand</div>
+    <h1>Dynamic QR</h1>
+    <div class="qr-frame" id="qr-frame"><canvas id="qr" width="328" height="328" role="img" aria-label="Dynamic QR code"></canvas><canvas class="qr-transition" id="qr-transition" width="328" height="328" aria-hidden="true" hidden></canvas></div>
+    <div id="status" class="visually-hidden" role="status">Preparing a QR…</div>
+    <p class="qr-actions"><button id="refresh" type="button">Refresh QR</button><button id="preview-motion" type="button">Preview animation</button></p>
+    <p id="motion-note" role="status">Dots rearrange between codes. Scanning resumes when the animation finishes.</p>
+    <details><summary>Customize QR</summary>
+      <div class="settings">
+        <label>Brand name
+          <input id="brand-input" type="text" maxlength="32" value="Your Brand">
+        </label>
+        <label>QR color
+          <select id="qr-color"><option value="#183d32">Forest green</option><option value="#111827">Black</option><option value="#173a70">Navy blue</option><option value="#532652">Plum</option></select>
+        </label>
+        <label>Module style
+          <select id="qr-style"><option value="dots">Circular dots</option><option value="squares">Squares</option></select>
+        </label>
+        <label>Logo (PNG, JPEG or WebP; up to 2 MB)
+          <input id="qr-logo" type="file" accept="image/png,image/jpeg,image/webp">
+        </label>
+        <button id="remove-logo" type="button" disabled>Remove logo</button>
+        <p id="custom-status" role="status">Logo stays on this device.</p>
+      </div>
+    </details>
+    <details><summary>Refresh animation</summary>
+      <fieldset class="motion-options" aria-label="QR refresh animation">
+        <label><input type="radio" name="motion" value="dot-rearrange" checked> Dot Rearrange</label>
+        <label><input type="radio" name="motion" value="dot-morph"> Dot Morph</label>
+        <label><input type="radio" name="motion" value="cross-fade"> Cross Fade</label>
+        <label><input type="radio" name="motion" value="wave"> Wave Refresh</label>
+        <label><input type="radio" name="motion" value="scan-sweep"> Scan Sweep</label>
+        <label><input type="radio" name="motion" value="pulse"> Pulse Refresh</label>
+        <label><input type="radio" name="motion" value="pixel-shuffle"> Pixel Shuffle</label>
+        <label><input type="radio" name="motion" value="ring"> Expand Ring</label>
+        <label><input type="radio" name="motion" value="corners"> Corner Flash</label>
+        <label><input type="radio" name="motion" value="trace"> Border Reveal</label>
+        <label><input type="radio" name="motion" value="bar"> Progress Sweep</label>
+        <label><input type="radio" name="motion" value="dual"> Dual Sweep</label>
+        <label><input type="radio" name="motion" value="halo"> Soft Halo</label>
+        <label><input type="radio" name="motion" value="flash"> Border Flash</label>
+        <label><input type="radio" name="motion" value="brackets"> Focus Brackets</label>
+        <label><input type="radio" name="motion" value="none"> No animation</label>
+      </fieldset>
+      <label>Duration <output id="motion-duration-label" for="motion-duration">900 ms</output>
+        <input id="motion-duration" type="range" min="100" max="1200" step="50" value="900">
+      </label>
+    </details>
+    <p>Browser-only preview. Codes refresh every 4 seconds. Expiry is checked using the scanning device's clock and is not a security guarantee.</p>
+    <p><a href="qr-scanner.html">Open web QR scanner</a></p>
+  </main>
+  <script src="vendor/qrcode-generator/qrcode.js"></script>
+  <script src="qr-generator.js"></script>
+</body>
+</html>

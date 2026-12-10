@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Web QR Scanner</title>
+  <style>
+    :root { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #192f2b; background: #eff5f0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+    main { width: min(100%, 440px); padding: 26px; background: white; border: 1px solid #e2ebe3; border-radius: 24px; box-shadow: 0 18px 55px #315a4012; }
+    .eyebrow { color: #698478; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: 28px; letter-spacing: -.04em; }
+    .intro, .notice { color: #657f73; font-size: 14px; line-height: 1.5; }
+    .camera { position: relative; overflow: hidden; aspect-ratio: 4 / 3; margin: 20px 0 16px; border-radius: 16px; background: #17392e; }
+    video { width: 100%; height: 100%; object-fit: cover; }
+    .frame { position: absolute; inset: 15% 22%; border: 2px solid #fff9; border-radius: 14px; pointer-events: none; }
+    #status { min-height: 44px; margin: 0 0 14px; font-size: 14px; line-height: 1.5; font-weight: 650; }
+    .actions { display: flex; gap: 10px; }
+    button { flex: 1; min-height: 44px; border: 0; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #70ae8b; outline-offset: 3px; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    #start { background: #285c4c; color: white; }
+    #stop { background: #edf4ee; color: #285c4c; }
+    .notice { margin-bottom: 0; font-size: 12px; }
+    #scan-result { margin: 16px 0; padding: 14px; background: #eff5f0; border-radius: 10px; overflow-wrap: anywhere; }
+    #scan-value { display: block; margin-top: 8px; white-space: pre-wrap; }
+    a { color: #285c4c; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">BROWSER-ONLY · SCANNER</div>
+    <h1>Scan the QR code</h1>
+    <p class="intro">Point your camera at a QR code. Expired dynamic codes are skipped automatically.</p>
+    <div class="camera"><video id="camera" playsinline muted aria-label="Camera preview"></video><div class="frame" aria-hidden="true"></div></div>
+    <p id="status" role="status">Select Start camera to begin.</p>
+    <div class="actions"><button id="start" type="button">Start camera</button><button id="stop" type="button" disabled>Stop</button></div>
+    <div id="scan-result" hidden><strong>Scanned data</strong><code id="scan-value"></code></div>
+    <p class="notice">Scans stay on this device. Dynamic-code expiry uses this device's clock and is not a security guarantee. Camera access requires HTTPS or localhost. <a href="index.html">Open the QR generator</a>.</p>
+    <canvas id="frame" hidden></canvas>
+  </main>
+  <script src="vendor/jsqr/jsQR.js"></script>
+  <script src="qr-scanner.js"></script>
+</body>
+</html>
