@@ -1,9 +1,9 @@
 # Proposed scan failure and unsupported-mode contract
 
-Status: **design proposal, not implemented**. The current demo still uses the
-version-1 contract in [CONTRACT.md](CONTRACT.md). Its decoder cannot reliably
-identify every unsupported QR mode, and a null result is not evidence that a
-symbol is absent or unsupported.
+Status: **partly implemented for the local experimental demo**. Version 2 of
+the [contract](CONTRACT.md) reports typed errors for three known unsupported
+modes. It cannot identify every unsupported QR mode, and a null result is not
+evidence that a symbol is absent or unsupported.
 
 ## Goal and evidence
 
@@ -15,14 +15,17 @@ ECI fixtures and in two adjacent-byte-segment cases. Its image-level
 first and second position and a structured-append fragment all reached that
 outcome, as did a blank image. Its segment parser currently represents the
 unsupported modes as malformed-data errors with a message, rather than a stable
-typed unsupported-mode result. Neither the current demo nor the existing
-candidate image API can safely produce the proposed specific mode warning.
+typed unsupported-mode result. The demo instead uses a narrowly patched local
+copy of `quircs` 0.10.3: it handles ECI designator lengths before looking up
+known values and returns a typed error for mode indicators 3, 5 and 9 after
+error correction. See [vendor/quircs/LOCAL-CHANGES.md](vendor/quircs/LOCAL-CHANGES.md).
 
 ## Proposed result
 
-Version the worker/engine contract when adopting this interface; do not silently
-change the meaning of the version-1 `result: null`. Successful segment and text
-results remain separate from scan failures:
+The table describes the intended categories. The version-2 worker implements
+the first three; input and engine failures currently use the error response
+rather than the last two status strings. Segment-level results are not yet
+implemented.
 
 | Status | Evidence required | Suggested user-facing message |
 | --- | --- | --- |
@@ -48,20 +51,20 @@ untrusted and must not be executed or opened automatically.
 
 ## Implementation prerequisites
 
-1. Select or extend a decoder with a documented, typed unsupported-mode error
+1. **Implemented locally:** Extend a decoder with a documented, typed unsupported-mode error
    propagated from error-corrected segment parsing through image detection. Do
    not match upstream error strings or classify all decoding errors as an
    unsupported mode. Specify how successful candidates and failures are
    aggregated before changing the image API.
-2. Carry a stable status across Rust, WASM, worker and UI. Define numeric ABI
+2. **Implemented locally:** Carry a stable status across Rust, WASM, worker and UI. Define numeric ABI
    values, structured worker results, and contract-version/cache migration
    together. Preserve the existing generation, byte handling, lifecycle and
    input validation behavior.
-3. Add independently verified fixtures for FNC1 first and second position,
+3. **Partly tested:** Add independently verified fixtures for FNC1 first and second position,
    structured append, an unknown mode, corrupt symbols, no symbol, unsupported
    ECI, and an image containing a valid and an unsupported candidate. Check
    both the low-level status and the visible camera flow, including transient
    frames and retries. Include real camera/device testing before release.
-4. Review the candidate's dependencies, licenses, runtime limits and maintenance;
+4. **Remaining:** Review the candidate's dependencies, licenses, runtime limits and maintenance;
    complete browser/WASM, compatibility and performance testing. Until then,
    neither this proposal nor its synthetic tests establishes production readiness.

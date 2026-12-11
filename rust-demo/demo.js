@@ -1,6 +1,6 @@
 'use strict';
 
-const worker = new Worker('worker.js?v=contract-1');
+const worker = new Worker('worker.js?v=contract-2');
 const pending = new Map();
 let nextId = 0;
 let workerFailure = null;
@@ -80,6 +80,7 @@ const result = document.getElementById('result');
 const resultNote = document.getElementById('result-note');
 const resultBytes = document.getElementById('result-bytes');
 let stream = null, starting = false, frameRequest = null, session = 0, decodeBusy = false, lastScan = 0;
+let unsupportedFrames = 0;
 
 function stopCamera() {
   session++;
@@ -110,7 +111,16 @@ async function scanFrame(timestamp) {
       for (let i = 0; i < gray.length; i++) gray[i] = (77 * rgba[i * 4] + 150 * rgba[i * 4 + 1] + 29 * rgba[i * 4 + 2]) >> 8;
       const decoded = await request('decode', gray, frame.width, frame.height);
       if (activeSession !== session) return;
-      if (decoded.result !== null) {
+      if (decoded.status === 'unsupported_mode') {
+        if (++unsupportedFrames >= 3) {
+          stopCamera();
+          scanStatus.textContent = 'This QR code uses a format this scanner does not support.';
+          return;
+        }
+      } else {
+        unsupportedFrames = 0;
+      }
+      if (decoded.status === 'decoded') {
         stopCamera();
         result.textContent = decoded.result.text ?? '';
         resultNote.textContent = decoded.result.textStatus === 'unverified_utf8'
@@ -144,6 +154,7 @@ start.addEventListener('click', async () => {
     return;
   }
   const activeSession = ++session;
+  unsupportedFrames = 0;
   starting = true;
   start.disabled = true;
   stop.disabled = false;

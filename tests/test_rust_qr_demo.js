@@ -24,7 +24,7 @@ function render(size, dark) {
 async function main() {
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   const wasm = instance.exports;
-  assert.equal(wasm.contract_version(), 1);
+  assert.equal(wasm.contract_version(), 2);
   function input(bytes) {
     const ptr = wasm.input_buffer(bytes.length);
     if (ptr) new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
@@ -53,7 +53,7 @@ async function main() {
     input(image.gray);
     assert.equal(wasm.decode(image.width, image.width), 1);
     assert.deepEqual(output(), Buffer.from(text));
-    assert.equal(wasm.output_eci(), /[^\x00-\x7F]/.test(text) ? 26 : 0);
+    assert.equal(wasm.output_eci(), /[^\x00-\x7F]/.test(text) ? 27 : 0);
   }
   input(Buffer.from([0xff]));
   assert.equal(wasm.generate(), 0);
@@ -96,7 +96,7 @@ async function main() {
   }
 
   const utf8 = await scan(qrWithSegments(qrcode, [['Hello 世界', 'UTF8']]));
-  assert.equal(utf8.version, 1);
+  assert.equal(utf8.version, 2);
   assert.equal(utf8.reportedEci, 26);
   assert.equal(utf8.text, 'Hello 世界');
   assert.equal(utf8.textStatus, 'unverified_utf8');
@@ -119,15 +119,15 @@ async function main() {
   assert.equal(other.textStatus, 'unavailable');
 
   const unknown = await scan(qrWithSegments(eciFixture('99'), [['ASCII', 'UTF8']]));
-  assert.equal(unknown.reportedEci, null);
-  assert.equal(unknown.text, 'ASCII');
-  assert.equal(unknown.textStatus, 'unverified_utf8');
+  assert.equal(unknown.reportedEci, 99);
+  assert.equal(unknown.text, null);
+  assert.equal(unknown.textStatus, 'unavailable');
 
   const mixed = await scan(qrWithSegments(eciFixture('i === 0 ? 1 : 26'), [['A', 'UTF8'], ['B', 'UTF8']]));
   assert.equal(mixed.reportedEci, 26);
   assert.deepEqual(Buffer.from(mixed.bytes), Buffer.from('AB'));
-  assert.equal(mixed.text, 'AB');
-  assert.equal(mixed.textStatus, 'unverified_utf8');
+  assert.equal(mixed.text, null);
+  assert.equal(mixed.textStatus, 'unavailable');
   console.log('PASS: independent interoperability, encoding uncertainty, binary payloads, and invalid input');
 }
 

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-// Adapts the current version-1 worker without inventing segment metadata.
+// Adapts the current worker without inventing segment metadata.
 module.exports = async function createAdapter() {
   const root = path.resolve(__dirname, '../..');
   const wasmPath = path.join(root, 'rust-demo/target/wasm32-unknown-unknown/release/rust_qr_demo.wasm');

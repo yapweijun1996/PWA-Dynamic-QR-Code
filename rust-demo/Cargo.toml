@@ -9,4 +9,4 @@ crate-type = ["cdylib"]
 
 [dependencies]
 qrcodegen = "=1.8.0"
-quircs = "=0.10.3"
+quircs = { version = "=0.10.3", path = "vendor/quircs" }

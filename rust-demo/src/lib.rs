@@ -9,10 +9,11 @@ thread_local! {
     static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static OUTPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static REPORTED_ECI: Cell<i32> = const { Cell::new(0) };
+    static HAS_NON_UTF8_ECI: Cell<bool> = const { Cell::new(false) };
 }
 
 #[no_mangle]
-pub extern "C" fn contract_version() -> u32 { 1 }
+pub extern "C" fn contract_version() -> u32 { 2 }
 
 // The worker supplies exactly the requested number of bytes before invoking an operation.
 #[no_mangle]
@@ -35,10 +36,15 @@ pub extern "C" fn output_len() -> usize {
     OUTPUT.with(|buffer| buffer.borrow().len())
 }
 
-// Zero means the decoder did not report an ECI; it does not prove one was absent.
+// Zero means no ECI; otherwise this is the last raw assignment plus one.
 #[no_mangle]
 pub extern "C" fn output_eci() -> i32 {
     REPORTED_ECI.with(Cell::get)
+}
+
+#[no_mangle]
+pub extern "C" fn output_has_non_utf8_eci() -> i32 {
+    HAS_NON_UTF8_ECI.with(|value| i32::from(value.get()))
 }
 
 // Returns the matrix width, or zero for invalid or oversized text.
@@ -69,11 +75,13 @@ pub extern "C" fn generate() -> usize {
     })
 }
 
-// Returns 1 for decoded payload, 0 for no code, and -1 for invalid input.
+// Returns 1 for decoded payload, 2 for an unsupported mode, 0 for no
+// decodable symbol, and -1 for invalid input. A successful candidate wins.
 #[no_mangle]
 pub extern "C" fn decode(width: usize, height: usize) -> i32 {
     OUTPUT.with(|output| output.borrow_mut().clear());
     REPORTED_ECI.with(|eci| eci.set(0));
+    HAS_NON_UTF8_ECI.with(|value| value.set(false));
     if width == 0 || height == 0 || width > MAX_DIMENSION || height > MAX_DIMENSION {
         return -1;
     }
@@ -81,13 +89,19 @@ pub extern "C" fn decode(width: usize, height: usize) -> i32 {
         let input = input.borrow();
         if width.checked_mul(height) != Some(input.len()) { return -1; }
         let mut decoder = quircs::Quirc::default();
+        let mut unsupported = false;
         for code in decoder.identify(width, height, &input).flatten() {
-            if let Ok(decoded) = code.decode() {
-                REPORTED_ECI.with(|eci| eci.set(decoded.eci.map_or(0, |value| value as i32)));
-                OUTPUT.with(|output| *output.borrow_mut() = decoded.payload);
-                return 1;
+            match code.decode() {
+                Ok(decoded) => {
+                    REPORTED_ECI.with(|eci| eci.set(decoded.eci_assignment.map_or(0, |value| value as i32 + 1)));
+                    HAS_NON_UTF8_ECI.with(|value| value.set(decoded.has_non_utf8_eci));
+                    OUTPUT.with(|output| *output.borrow_mut() = decoded.payload);
+                    return 1;
+                }
+                Err(quircs::DecodeError::UnsupportedMode) => unsupported = true,
+                Err(_) => {}
             }
         }
-        0
+        if unsupported { 2 } else { 0 }
     })
 }

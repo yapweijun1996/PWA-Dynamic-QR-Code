@@ -17,7 +17,7 @@ To check a decoder candidate, run:
 node tests/check_eci_candidate.js tests/adapters/current_eci.js
 ```
 
-This command is **expected to fail** for the current version-1 decoder because it does not return ordered segments and has known multi-byte ECI failures. It exits 1 for conformance failures and 2 for invocation or runtime errors. It is not included in the existing CI workflow and does not claim that the current implementation conforms.
+This command is **expected to fail** for the current decoder because it does not return ordered segments. It exits 1 for conformance failures and 2 for invocation or runtime errors. It is not included in the existing CI workflow and does not claim that the current implementation conforms.
 
 `node tests/check_eci_candidate.js tests/adapters/reference_eci.js` exercises the same checker with the test-only jsQR reference adapter and the corpus's limited explicit text policy. A passing reference run checks the harness and these fixtures; it does not qualify jsQR for arbitrary ECI or mixed encodings.
 
