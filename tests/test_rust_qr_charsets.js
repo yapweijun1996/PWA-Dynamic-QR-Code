@@ -13,6 +13,22 @@ const workerSource = fs.readFileSync(path.join(root, 'rust-demo/worker.js'), 'ut
 
 // These bytes and expected Unicode values are cross-checked with Python codecs.
 const cases = [
+  [0, '4180', 'A\u00c7'],
+  [2, '4180', 'A\u00c7'],
+  [4, '41a1', 'A\u0104'],
+  [5, '41a1', 'A\u0126'],
+  [6, '41a1', 'A\u0104'],
+  [7, '41a1', 'A\u0401'],
+  [8, '41ac', 'A\u060c'],
+  [9, '41a1', 'A\u2018'],
+  [10, '41aa', 'A\u00d7'],
+  [11, '41d0', 'A\u011e'],
+  [12, '41a1', 'A\u0104'],
+  [13, '41a1', 'A\u0e01'],
+  [15, '41a1', 'A\u201d'],
+  [16, '41a1', 'A\u1e02'],
+  [17, '41a4', 'A\u20ac'],
+  [18, '41a1', 'A\u0104'],
   [1, '809f', '\u0080\u009f'],
   [20, '8abf8e9a', '\u6f22\u5b57'],
   [21, '8e6c759d', '\u017dlu\u0165'],
@@ -78,12 +94,19 @@ async function main() {
     assert.equal(result.segments[0].assignment, assignment);
     assert.equal(Buffer.from(result.segments[1].bytes).toString('hex'), hex);
   }
-  for (const [assignment, hex] of [[20, '82'], [25, 'd83c'], [27, '80'], [28, '81'], [29, 'ff'], [30, 'ff']]) {
+  for (const [assignment, hex] of [[5, 'a5'], [8, 'a1'], [9, 'ae'], [10, 'a1'], [13, 'db'], [20, '82'], [25, 'd83c'], [27, '80'], [28, '81'], [29, 'ff'], [30, 'ff']]) {
     const result = await scan(fixture(assignment, [hex]));
     assert.equal(result.textStatus, 'invalid_text', `ECI ${assignment} invalid bytes`);
     assert.equal(result.text, null);
     assert.equal(Buffer.from(result.segments[1].bytes).toString('hex'), hex);
   }
+  const reserved = await scan(fixture(14, ['41']));
+  assert.equal(reserved.textStatus, 'unsupported_eci');
+  assert.equal(reserved.reportedEci, 14);
+  assert.equal(Buffer.from(reserved.segments[1].bytes).toString('hex'), '41');
+  const partial = await scan(fixture(5, ['41a5']));
+  assert.equal(partial.textStatus, 'invalid_text');
+  assert.equal(partial.text, null, 'an invalid byte must not return partial text');
   const split = await scan(fixture(20, ['8a', 'bf']));
   assert.equal(split.text, '\u6f22', 'a Shift_JIS character may span adjacent byte segments');
   assert.equal(split.segments.length, 3);

@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "description": "SHA-256 of the compact JSON array of 256 Unicode code points, using -1 for undefined bytes.",
+  "cases": [
+    {
+      "assignment": 0,
+      "encoding": "cp437",
+      "source": "https://www.unicode.org/Public/MAPPINGS/VENDORS/MICSFT/PC/CP437.TXT",
+      "sha256": "5599a555040b61598c9006ecc3d9981b9b56e53ff4efce7976ac4ecbd06528ae"
+    },
+    {
+      "assignment": 2,
+      "encoding": "cp437",
+      "source": "https://www.unicode.org/Public/MAPPINGS/VENDORS/MICSFT/PC/CP437.TXT",
+      "sha256": "5599a555040b61598c9006ecc3d9981b9b56e53ff4efce7976ac4ecbd06528ae"
+    },
+    {
+      "assignment": 4,
+      "encoding": "iso8859_2",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-2.TXT",
+      "sha256": "186a98411680b39634c62a387c8646cc3c2c83b744f77d8a1169b061b93159b4"
+    },
+    {
+      "assignment": 5,
+      "encoding": "iso8859_3",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-3.TXT",
+      "sha256": "12b85e57141a9dd66ed3d7e56d2fa2b408c5844710e1a46c3c77b79d73c15856"
+    },
+    {
+      "assignment": 6,
+      "encoding": "iso8859_4",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-4.TXT",
+      "sha256": "22b79103a03980f31edf746c8a953e6b67c8542915210dd5a3d189fa5b928348"
+    },
+    {
+      "assignment": 7,
+      "encoding": "iso8859_5",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-5.TXT",
+      "sha256": "3ff1b183731572871d6730585b7ca945d01f04e9aaea38d8746fc772a0fb8a9f"
+    },
+    {
+      "assignment": 8,
+      "encoding": "iso8859_6",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-6.TXT",
+      "sha256": "e903a2f8ecfa7f034dfacc556d8d93ee83a699adce77f79fc59ea00305655ed0"
+    },
+    {
+      "assignment": 9,
+      "encoding": "iso8859_7",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-7.TXT",
+      "sha256": "db5600e8a0e5bae2aa107f469c3c97df7afae4efce7576d93d274297d46d6573"
+    },
+    {
+      "assignment": 10,
+      "encoding": "iso8859_8",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-8.TXT",
+      "sha256": "5af8a7395382fb82147cc46903fb1e8b4c8e2a5ea30b0465a2b594a9b914e14a"
+    },
+    {
+      "assignment": 11,
+      "encoding": "iso8859_9",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-9.TXT",
+      "sha256": "da4482f68e0e255628bac99e640b6d84001ef685863d620cccf6640977514082"
+    },
+    {
+      "assignment": 12,
+      "encoding": "iso8859_10",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-10.TXT",
+      "sha256": "36c2935525ca66f8da927d842cca72c1a65a1d04afe6818097466ee0bc9157fa"
+    },
+    {
+      "assignment": 13,
+      "encoding": "iso8859_11",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-11.TXT",
+      "sha256": "8bc488434447a0e71336d813d8fccee479c555ecd5b33a87791c6db1e09155a4"
+    },
+    {
+      "assignment": 15,
+      "encoding": "iso8859_13",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-13.TXT",
+      "sha256": "a84bac97120b7f1d7de0bd4c51dabcbfc98a335055ad02dc28b017f60a064ef3"
+    },
+    {
+      "assignment": 16,
+      "encoding": "iso8859_14",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-14.TXT",
+      "sha256": "968131a87084b0204a52daed6010b5c1e65ed880eb9c513f030629737478716c"
+    },
+    {
+      "assignment": 17,
+      "encoding": "iso8859_15",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-15.TXT",
+      "sha256": "40a22dc4d8039a00bd735526ca75d402e922bdd61abb094322e9a97895cf0d77"
+    },
+    {
+      "assignment": 18,
+      "encoding": "iso8859_16",
+      "source": "https://www.unicode.org/Public/MAPPINGS/ISO8859/8859-16.TXT",
+      "sha256": "f17add42749ab1f3b61a56d42c0ec3211df454bb04b1f2297cfd349e354d50a8"
+    }
+  ]
+}

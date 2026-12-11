@@ -13,7 +13,7 @@ thread_local! {
 }
 
 #[no_mangle]
-pub extern "C" fn contract_version() -> u32 { 4 }
+pub extern "C" fn contract_version() -> u32 { 5 }
 
 // The worker supplies exactly the requested number of bytes before invoking an operation.
 #[no_mangle]
