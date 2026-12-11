@@ -36,13 +36,13 @@ Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_
 
 ## Rust/WASM local demo
 
-The experimental [Rust QR demo](rust-demo/) generates and scans text on the device. It is separate from the existing JavaScript app and is not included in the GitHub Pages deployment. Its worker starts loading the WASM engine when the page opens; if loading fails, the next operation retries. It encodes UTF-8 with ECI 26. Scanning preserves the decoder's payload bytes and labels any UTF-8 interpretation as unverified; text is unavailable if an ECI other than UTF-8 is encountered. The [scan result contract](rust-demo/CONTRACT.md) explains these limits and the unsupported-mode warning. It is not an authentication or dynamic-token scanner.
+The experimental [Rust QR demo](rust-demo/) generates and scans text on the device. It is separate from the existing JavaScript app and is not included in the GitHub Pages deployment. Its worker starts loading the WASM engine when the page opens; if loading fails, the next operation retries. It encodes UTF-8 with ECI 26. Scanning preserves ordered supported-mode segments and ECI assignments, interprets a limited set of encodings, and labels any UTF-8 guess as unverified. The [scan result contract](rust-demo/CONTRACT.md) explains these limits and the unsupported-mode warning. It is not an authentication or dynamic-token scanner.
 
 Install Rust with rustup and the appropriate native linker for your platform. From the `rust-demo` directory, run `cargo build --locked --release --target wasm32-unknown-unknown`. The directory's `rust-toolchain.toml` selects the toolchain and WASM target. From the repository root, run `python -m http.server 8000 --bind 127.0.0.1`, then open `http://localhost:8000/rust-demo/`. Camera permission requires localhost or HTTPS. After building, run `node tests/test_rust_qr_demo.js`, `node tests/test_rust_qr_worker.js`, `node tests/test_rust_qr_modes.js`, and `node tests/test_rust_qr_mode_ui.js` to check interoperability, worker lifecycle, mode classification, and the warning policy.
 
 The build output is generated under `rust-demo/target` and is not tracked. After updating local source files, hard-refresh an already-open demo to pick up the latest HTML and scripts. The exact dependencies are recorded in `rust-demo/Cargo.lock`. The demo uses a [locally patched copy of quircs](rust-demo/vendor/quircs/LOCAL-CHANGES.md); review its license and all dependency licenses before distribution.
 
-An independent [ECI segment corpus](tests/fixtures/ECI-CORPUS.md) checks candidate decoders against fixed matrices and explicit expected segments. The current demo does not pass the proposed segment conformance check.
+An independent [ECI segment corpus](tests/fixtures/ECI-CORPUS.md) checks candidate decoders against fixed matrices and explicit expected segments. Run `node tests/check_eci_candidate.js tests/adapters/current_eci.js` after building the demo. Passing the corpus does not establish full standards conformance.
 
 ## Rust engine roadmap
 

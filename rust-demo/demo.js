@@ -1,6 +1,6 @@
 'use strict';
 
-const worker = new Worker('worker.js?v=contract-2');
+const worker = new Worker('worker.js?v=contract-3');
 const pending = new Map();
 let nextId = 0;
 let workerFailure = null;
@@ -79,6 +79,8 @@ const resultPanel = document.getElementById('result-panel');
 const result = document.getElementById('result');
 const resultNote = document.getElementById('result-note');
 const resultBytes = document.getElementById('result-bytes');
+const resultSegments = document.getElementById('result-segments');
+const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(' ');
 let stream = null, starting = false, frameRequest = null, session = 0, decodeBusy = false, lastScan = 0;
 let unsupportedFrames = 0;
 
@@ -122,11 +124,18 @@ async function scanFrame(timestamp) {
       }
       if (decoded.status === 'decoded') {
         stopCamera();
-        result.textContent = decoded.result.text ?? '';
-        resultNote.textContent = decoded.result.textStatus === 'unverified_utf8'
-          ? 'UTF-8 interpretation; the original encoding is not verified.'
-          : 'Text is unavailable for this encoding. Decoded bytes are shown below.';
-        resultBytes.textContent = Array.from(decoded.result.bytes, byte => byte.toString(16).padStart(2, '0')).join(' ');
+        result.textContent = decoded.result.text ?? decoded.result.guessedText ?? '';
+        resultNote.textContent = decoded.result.textStatus === 'complete'
+          ? 'Text decoded from QR segments.'
+          : decoded.result.guessedText !== null
+            ? 'UTF-8 interpretation; the original encoding is not verified.'
+            : 'Text is unavailable or ambiguous for this encoding. Decoded bytes and segments are shown below.';
+        resultBytes.textContent = hex(decoded.result.bytes);
+        resultSegments.textContent = decoded.result.segments.map(segment => {
+          if (segment.mode === 'eci') return `ECI ${segment.assignment}`;
+          if (segment.bytes) return `${segment.mode}: ${hex(segment.bytes)}`;
+          return `${segment.mode}: ${segment.text}`;
+        }).join('\n');
         resultPanel.hidden = false;
         scanStatus.textContent = 'QR code scanned.';
         return;
@@ -149,6 +158,7 @@ start.addEventListener('click', async () => {
   result.textContent = '';
   resultNote.textContent = '';
   resultBytes.textContent = '';
+  resultSegments.textContent = '';
   if (!navigator.mediaDevices?.getUserMedia) {
     scanStatus.textContent = 'Camera unavailable. Use HTTPS or localhost and a supported browser.';
     return;

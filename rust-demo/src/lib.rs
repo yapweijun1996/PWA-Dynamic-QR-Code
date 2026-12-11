@@ -8,12 +8,12 @@ const MAX_IMAGE: usize = MAX_DIMENSION * MAX_DIMENSION;
 thread_local! {
     static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static OUTPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+    static SEGMENTS: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
     static REPORTED_ECI: Cell<i32> = const { Cell::new(0) };
-    static HAS_NON_UTF8_ECI: Cell<bool> = const { Cell::new(false) };
 }
 
 #[no_mangle]
-pub extern "C" fn contract_version() -> u32 { 2 }
+pub extern "C" fn contract_version() -> u32 { 3 }
 
 // The worker supplies exactly the requested number of bytes before invoking an operation.
 #[no_mangle]
@@ -36,21 +36,47 @@ pub extern "C" fn output_len() -> usize {
     OUTPUT.with(|buffer| buffer.borrow().len())
 }
 
+#[no_mangle]
+pub extern "C" fn segments_ptr() -> *const u8 {
+    SEGMENTS.with(|segments| segments.borrow().as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn segments_len() -> usize {
+    SEGMENTS.with(|segments| segments.borrow().len())
+}
+
+// Each record is a mode byte, a little-endian u32, and (except for ECI) data.
+fn write_segments(segments: &[quircs::Segment]) {
+    SEGMENTS.with(|output| {
+        let mut output = output.borrow_mut();
+        output.clear();
+        for segment in segments {
+            let (mode, value, bytes) = match segment {
+                quircs::Segment::Numeric(bytes) => (1, bytes.len() as u32, Some(bytes)),
+                quircs::Segment::Alpha(bytes) => (2, bytes.len() as u32, Some(bytes)),
+                quircs::Segment::Byte(bytes) => (4, bytes.len() as u32, Some(bytes)),
+                quircs::Segment::Eci(value) => (7, *value, None),
+                quircs::Segment::Kanji(bytes) => (8, bytes.len() as u32, Some(bytes)),
+            };
+            output.push(mode);
+            output.extend_from_slice(&value.to_le_bytes());
+            if let Some(bytes) = bytes { output.extend_from_slice(bytes); }
+        }
+    });
+}
+
 // Zero means no ECI; otherwise this is the last raw assignment plus one.
 #[no_mangle]
 pub extern "C" fn output_eci() -> i32 {
     REPORTED_ECI.with(Cell::get)
 }
 
-#[no_mangle]
-pub extern "C" fn output_has_non_utf8_eci() -> i32 {
-    HAS_NON_UTF8_ECI.with(|value| i32::from(value.get()))
-}
-
 // Returns the matrix width, or zero for invalid or oversized text.
 #[no_mangle]
 pub extern "C" fn generate() -> usize {
     OUTPUT.with(|output| output.borrow_mut().clear());
+    SEGMENTS.with(|segments| segments.borrow_mut().clear());
     INPUT.with(|input| {
         let input = input.borrow();
         if input.is_empty() || input.len() > MAX_TEXT || std::str::from_utf8(&input).is_err() {
@@ -80,8 +106,8 @@ pub extern "C" fn generate() -> usize {
 #[no_mangle]
 pub extern "C" fn decode(width: usize, height: usize) -> i32 {
     OUTPUT.with(|output| output.borrow_mut().clear());
+    SEGMENTS.with(|segments| segments.borrow_mut().clear());
     REPORTED_ECI.with(|eci| eci.set(0));
-    HAS_NON_UTF8_ECI.with(|value| value.set(false));
     if width == 0 || height == 0 || width > MAX_DIMENSION || height > MAX_DIMENSION {
         return -1;
     }
@@ -93,8 +119,8 @@ pub extern "C" fn decode(width: usize, height: usize) -> i32 {
         for code in decoder.identify(width, height, &input).flatten() {
             match code.decode() {
                 Ok(decoded) => {
+                    write_segments(&decoded.segments);
                     REPORTED_ECI.with(|eci| eci.set(decoded.eci_assignment.map_or(0, |value| value as i32 + 1)));
-                    HAS_NON_UTF8_ECI.with(|value| value.set(decoded.has_non_utf8_eci));
                     OUTPUT.with(|output| *output.borrow_mut() = decoded.payload);
                     return 1;
                 }

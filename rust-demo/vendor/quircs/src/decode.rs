@@ -514,6 +514,7 @@ fn numeric_tuple(data: &mut Data, ds: &mut Datastream, bits: i32, digits: usize)
         return -1;
     }
     let mut tuple = take_bits(ds, bits);
+    if tuple >= 10_i32.pow(digits as u32) { return -1; }
     let len = data.payload.len();
     data.payload.resize(len + digits, 0);
 
@@ -532,6 +533,7 @@ fn decode_numeric(data: &mut Data, ds: &mut Datastream) -> Result<(), DecodeErro
     } else if data.version < 27 {
         bits = 12;
     }
+    if bits_remaining(ds) < bits { return Err(DecodeError::DataUnderflow); }
     let mut count = take_bits(ds, bits);
     if data.payload.len() + count as usize + 1 > 8896 {
         return Err(DecodeError::DataOverflow);
@@ -561,6 +563,7 @@ fn alpha_tuple(data: &mut Data, ds: &mut Datastream, bits: i32, digits: usize) -
         return -1;
     }
     let mut tuple = take_bits(ds, bits);
+    if tuple >= 45_i32.pow(digits as u32) { return -1; }
     static ALPHA_MAP: &[u8] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
 
     let len = data.payload.len();
@@ -581,6 +584,7 @@ fn decode_alpha(data: &mut Data, ds: &mut Datastream) -> Result<(), DecodeError>
     } else if data.version < 27 {
         bits = 11
     }
+    if bits_remaining(ds) < bits { return Err(DecodeError::DataUnderflow); }
     let mut count = take_bits(ds, bits);
     if data.payload.len() + count as usize + 1 > 8896 {
         return Err(DecodeError::DataOverflow);
@@ -600,6 +604,7 @@ fn decode_alpha(data: &mut Data, ds: &mut Datastream) -> Result<(), DecodeError>
 
 fn decode_byte(data: &mut Data, ds: &mut Datastream) -> Result<(), DecodeError> {
     let bits = if data.version < 10 { 8 } else { 16 };
+    if bits_remaining(ds) < bits { return Err(DecodeError::DataUnderflow); }
     let count = take_bits(ds, bits);
     if data.payload.len() + count as usize + 1 > 8896 {
         return Err(DecodeError::DataOverflow);
@@ -623,6 +628,7 @@ fn decode_kanji(data: &mut Data, ds: &mut Datastream) -> Result<(), DecodeError>
         bits = 10;
     }
 
+    if bits_remaining(ds) < bits { return Err(DecodeError::DataUnderflow); }
     let count = take_bits(ds, bits);
     if data.payload.len() + count as usize * 2 + 1 > 8896 {
         return Err(DecodeError::DataOverflow);
@@ -674,7 +680,7 @@ fn decode_eci(data: &mut Data, ds: &mut Datastream) -> Result<(), DecodeError> {
     if assignment > 999_999 { return Err(DecodeError::UnkownDataType); }
     data.eci = Eci::from_u32(assignment);
     data.eci_assignment = Some(assignment);
-    data.has_non_utf8_eci |= assignment != 26;
+    data.segments.push(Segment::Eci(assignment));
 
     Ok(())
 }
@@ -687,6 +693,7 @@ fn decode_payload(data: &mut Data, ds: &mut Datastream) -> Result<(), DecodeErro
             return Err(DecodeError::UnsupportedMode);
         }
         let type_0 = DataType::from_i32(mode);
+        let start = data.payload.len();
         match type_0 {
             Some(DataType::Numeric) => decode_numeric(data, ds)?,
             Some(DataType::Alpha) => decode_alpha(data, ds)?,
@@ -694,6 +701,17 @@ fn decode_payload(data: &mut Data, ds: &mut Datastream) -> Result<(), DecodeErro
             Some(DataType::Kanji) => decode_kanji(data, ds)?,
             Some(DataType::Eci) => decode_eci(data, ds)?,
             _ => return Err(DecodeError::UnkownDataType),
+        }
+
+        if let Some(kind) = type_0 {
+            let segment = match kind {
+                DataType::Numeric => Some(Segment::Numeric(data.payload[start..].to_vec())),
+                DataType::Alpha => Some(Segment::Alpha(data.payload[start..].to_vec())),
+                DataType::Byte => Some(Segment::Byte(data.payload[start..].to_vec())),
+                DataType::Kanji => Some(Segment::Kanji(data.payload[start..].to_vec())),
+                DataType::Eci => None,
+            };
+            if let Some(segment) = segment { data.segments.push(segment); }
         }
 
         let t = type_0.map(|t| t as i32).unwrap_or_default();

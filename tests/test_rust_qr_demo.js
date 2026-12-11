@@ -24,7 +24,7 @@ function render(size, dark) {
 async function main() {
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   const wasm = instance.exports;
-  assert.equal(wasm.contract_version(), 2);
+  assert.equal(wasm.contract_version(), 3);
   function input(bytes) {
     const ptr = wasm.input_buffer(bytes.length);
     if (ptr) new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
@@ -96,38 +96,41 @@ async function main() {
   }
 
   const utf8 = await scan(qrWithSegments(qrcode, [['Hello 世界', 'UTF8']]));
-  assert.equal(utf8.version, 2);
+  assert.equal(utf8.version, 3);
   assert.equal(utf8.reportedEci, 26);
   assert.equal(utf8.text, 'Hello 世界');
-  assert.equal(utf8.textStatus, 'unverified_utf8');
+  assert.equal(utf8.textStatus, 'complete');
   assert.deepEqual(Buffer.from(utf8.bytes), Buffer.from('Hello 世界'));
 
   const ordinary = await scan(qrWithSegments(qrcode, [['ASCII', 'Byte']]));
   assert.equal(ordinary.reportedEci, null);
-  assert.equal(ordinary.text, 'ASCII');
-  assert.equal(ordinary.textStatus, 'unverified_utf8');
+  assert.equal(ordinary.text, null);
+  assert.equal(ordinary.textStatus, 'ambiguous');
+  assert.equal(ordinary.guessedText, 'ASCII');
 
   const binary = await scan(qrWithSegments(qrcode, [[String.fromCharCode(255, 254), 'Byte']]));
   assert.deepEqual(Buffer.from(binary.bytes), Buffer.from([255, 254]));
   assert.equal(binary.text, null);
-  assert.equal(binary.textStatus, 'unavailable');
+  assert.equal(binary.textStatus, 'ambiguous');
+  assert.equal(binary.guessedText, null);
 
   const other = await scan(qrWithSegments(eciFixture('1'), [['ASCII', 'UTF8']]));
   assert.equal(other.reportedEci, 1);
   assert.deepEqual(Buffer.from(other.bytes), Buffer.from('ASCII'));
   assert.equal(other.text, null);
-  assert.equal(other.textStatus, 'unavailable');
+  assert.equal(other.textStatus, 'unsupported_eci');
 
   const unknown = await scan(qrWithSegments(eciFixture('99'), [['ASCII', 'UTF8']]));
   assert.equal(unknown.reportedEci, 99);
   assert.equal(unknown.text, null);
-  assert.equal(unknown.textStatus, 'unavailable');
+  assert.equal(unknown.textStatus, 'unsupported_eci');
+  assert.equal(unknown.guessedText, null);
 
   const mixed = await scan(qrWithSegments(eciFixture('i === 0 ? 1 : 26'), [['A', 'UTF8'], ['B', 'UTF8']]));
   assert.equal(mixed.reportedEci, 26);
   assert.deepEqual(Buffer.from(mixed.bytes), Buffer.from('AB'));
   assert.equal(mixed.text, null);
-  assert.equal(mixed.textStatus, 'unavailable');
+  assert.equal(mixed.textStatus, 'unsupported_eci');
   console.log('PASS: independent interoperability, encoding uncertainty, binary payloads, and invalid input');
 }
 

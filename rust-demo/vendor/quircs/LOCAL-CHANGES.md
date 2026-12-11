@@ -8,10 +8,12 @@ Changes from the published source:
 
 - Decode the ECI assignment's prefix and remaining bits before looking up a
   known assignment, including the two- and three-byte forms. Keep the last raw
-  assignment and whether any ECI was not UTF-8, even for unknown assignments.
+  assignment even when it is unknown to the upstream enum.
 - Return the typed `UnsupportedMode` error for structured append and FNC1 mode
   indicators after error correction; return an error for other unknown modes.
+- Preserve ordered numeric, alphanumeric, byte, Kanji and ECI segments; reject
+  truncated character counts and out-of-range numeric/alphanumeric tuples.
 
-The decoder still flattens segments, exposes only the last ECI, and does
-not establish the original encoding of every byte. Review this patch and its
-license when upgrading or distributing the demo.
+The decoder also exposes a flattened payload, which is not a substitute for its
+segments. Review this patch and its license when upgrading or distributing the
+demo.

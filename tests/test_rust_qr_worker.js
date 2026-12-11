@@ -11,14 +11,14 @@ function worker(instantiateStreaming) {
   const self = { postMessage: message => messages.push(message) };
   const memory = new WebAssembly.Memory({ initial: 1 });
   new Uint8Array(memory.buffer)[8] = 1;
-  const exports = { memory, contract_version: () => 2, input_buffer: () => 1, generate: () => 1, output_ptr: () => 8, output_len: () => 1, output_eci: () => 0, output_has_non_utf8_eci: () => 0 };
+  const exports = { memory, contract_version: () => 3, input_buffer: () => 1, generate: () => 1, output_ptr: () => 8, output_len: () => 1, output_eci: () => 0, segments_ptr: () => 0, segments_len: () => 0 };
   let fetches = 0;
   vm.runInNewContext(source, {
     self, Uint8Array, TextDecoder,
     fetch: (_, options) => { assert.equal(options.cache, 'no-store'); fetches++; return Promise.resolve({}); },
     WebAssembly: { instantiateStreaming: response => instantiateStreaming(response, exports) },
   });
-  return { self, messages, fetchCount: () => fetches };
+  return { self, messages, exports, fetchCount: () => fetches };
 }
 
 async function main() {
@@ -52,6 +52,18 @@ async function main() {
   await incompatible.self.onmessage({ data: { id: 4, operation: 'generate', bytes: new Uint8Array([65]) } });
   assert.equal(incompatible.fetchCount(), 2, 'an incompatible engine must be retried');
   assert.equal(incompatible.messages[0].size, 1);
+  const malformed = worker((_, exports) => Promise.resolve({ instance: { exports } }));
+  malformed.exports.decode = () => 1;
+  malformed.exports.output_len = () => 0;
+  malformed.exports.segments_ptr = () => 12;
+  const segmentBytes = new Uint8Array(malformed.exports.memory.buffer, 12, 8);
+  for (const [id, bytes] of [[5, [4, 1]], [6, [4, 9, 0, 0, 0]], [7, [9, 0, 0, 0, 0]]]) {
+    segmentBytes.fill(0);
+    segmentBytes.set(bytes);
+    malformed.exports.segments_len = () => bytes.length;
+    await malformed.self.onmessage({ data: { id, operation: 'decode', bytes: new Uint8Array([0]), width: 1, height: 1 } });
+    assert.equal(malformed.messages.at(-1).error, 'Invalid QR segment data.');
+  }
   console.log('PASS: WASM preloading, shared initialization, and retry after loading or version failure');
 }
 

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-// Adapts the current worker without inventing segment metadata.
+// Adapts the current worker's ordered segment and text result.
 module.exports = async function createAdapter() {
   const root = path.resolve(__dirname, '../..');
   const wasmPath = path.join(root, 'rust-demo/target/wasm32-unknown-unknown/release/rust_qr_demo.wasm');
@@ -24,8 +24,8 @@ module.exports = async function createAdapter() {
       if (!response || response.error) throw new Error(response?.error || 'Worker did not respond.');
       if (response.result === null) return { status: 'not_found' };
       return {
-        status: 'legacy',
-        events: null,
+        status: 'decoded',
+        events: Array.from(response.result.segments),
         textStatus: response.result.textStatus,
         text: response.result.text,
         flattenedBytes: response.result.bytes,

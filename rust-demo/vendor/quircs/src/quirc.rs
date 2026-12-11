@@ -165,8 +165,18 @@ pub struct Data {
     pub eci: Option<Eci>,
     /// Last raw ECI assignment, including assignments unknown to this crate.
     pub eci_assignment: Option<u32>,
-    /// Whether any segment declared an ECI other than UTF-8.
-    pub has_non_utf8_eci: bool,
+    /// Ordered QR segments, including all raw ECI assignments.
+    pub segments: Vec<Segment>,
+}
+
+/// A decoded QR segment. Kanji contains reconstructed Shift-JIS bytes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Segment {
+    Numeric(Vec<u8>),
+    Alpha(Vec<u8>),
+    Byte(Vec<u8>),
+    Kanji(Vec<u8>),
+    Eci(u32),
 }
 
 /// Obtain the library version string.

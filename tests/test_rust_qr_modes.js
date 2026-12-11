@@ -13,11 +13,11 @@ const marker = 'var buffer = qrBitBuffer();';
 assert.ok(source.includes(marker));
 
 // Insert a mode header before an otherwise ordinary, independently encoded payload.
-function symbol(header, suffix = '') {
+function symbol(header, suffix = '', parts = ['ABC']) {
   const module = { exports: {} };
   vm.runInNewContext(source.replace(marker, marker + header).replace('// calc num max data.', `${suffix}\n      // calc num max data.`), { module, exports: module.exports });
   const qr = module.exports(5, 'M');
-  qr.addData('ABC', 'Byte');
+  for (const part of parts) qr.addData(part, 'Byte');
   qr.make(2);
   let modules = '';
   for (let y = 0; y < qr.getModuleCount(); y++) for (let x = 0; x < qr.getModuleCount(); x++) {
@@ -65,6 +65,8 @@ async function main() {
   assert.equal(decode(symbol('buffer.put(7,4); buffer.put(224,8);')), 0, 'invalid ECI prefix is not an unsupported mode');
   assert.equal(decode(symbol('buffer.put(7,4); buffer.put(0,8);')), 1);
   assert.equal(wasm.output_eci(), 1, 'ECI assignment 0 must be distinct from absent ECI');
+  assert.equal(decode(symbol('buffer.put(1,4); buffer.put(3,10); buffer.put(1023,10);')), 0, 'invalid numeric tuple');
+  assert.equal(decode(symbol('buffer.put(2,4); buffer.put(2,9); buffer.put(2047,11);')), 0, 'invalid alphanumeric tuple');
   assert.equal(decode({ gray: new Uint8Array(valid.gray.length).fill(255), width: valid.width, height: valid.height }), 0);
   const damaged = { ...first, gray: first.gray.slice() };
   for (let y = 24; y < 66; y++) damaged.gray.fill(255, y * damaged.width + 24, y * damaged.width + 66);
@@ -84,7 +86,6 @@ async function main() {
     assert.deepEqual(bytes(), expectedBytes, `${matrix.id} bytes`);
     const assignments = expected.events.filter(event => event.mode === 'eci').map(event => event.assignment);
     assert.equal(wasm.output_eci(), assignments.length ? assignments.at(-1) + 1 : 0, `${matrix.id} last ECI`);
-    assert.equal(wasm.output_has_non_utf8_eci(), Number(assignments.some(value => value !== 26)), `${matrix.id} text policy`);
   }
 
   let response;
@@ -103,8 +104,37 @@ async function main() {
   await self.onmessage({ data: { id: 2, operation: 'decode', bytes: image.gray, width: image.width, height: image.height } });
   assert.equal(response.status, 'decoded');
   assert.equal(response.result.reportedEci, 999999);
-  assert.equal(response.result.textStatus, 'unavailable');
+  assert.equal(response.result.textStatus, 'unsupported_eci');
   assert.deepEqual(Buffer.from(response.result.bytes), Buffer.from('Test'));
+  const split = symbol('buffer.put(7,4); buffer.put(26,8);', '', [String.fromCharCode(0xe4), String.fromCharCode(0xb8, 0x96)]);
+  const splitRgba = new Uint8ClampedArray(split.gray.length * 4);
+  for (let i = 0; i < split.gray.length; i++) splitRgba.set([split.gray[i], split.gray[i], split.gray[i], 255], i * 4);
+  assert.deepEqual(jsQR(splitRgba, split.width, split.height).chunks.map(chunk => chunk.type), ['eci', 'byte', 'byte']);
+  await self.onmessage({ data: { id: 3, operation: 'decode', bytes: split.gray, width: split.width, height: split.height } });
+  assert.equal(response.result.text, '世');
+  assert.equal(response.result.textStatus, 'complete');
+  assert.deepEqual(Array.from(response.result.segments, segment => segment.mode), ['eci', 'byte', 'byte']);
+  assert.deepEqual(Array.from(response.result.segments.slice(1), segment => Buffer.from(segment.bytes).toString('hex')), ['e4', 'b896']);
+
+  const latin1 = symbol('buffer.put(7,4); buffer.put(3,8);', '', [String.fromCharCode(0x80, 0x9f)]);
+  await self.onmessage({ data: { id: 4, operation: 'decode', bytes: latin1.gray, width: latin1.width, height: latin1.height } });
+  assert.equal(response.result.text, '\u0080\u009f', 'ISO-8859-1 must not use Windows-1252 mappings');
+  const invalidInvariant = symbol('buffer.put(7,4); buffer.put(128,8); buffer.put(170,8);', '', ['#']);
+  await self.onmessage({ data: { id: 5, operation: 'decode', bytes: invalidInvariant.gray, width: invalidInvariant.width, height: invalidInvariant.height } });
+  assert.equal(response.result.textStatus, 'invalid_text');
+  assert.equal(response.result.text, null);
+
+  // QR Kanji 13-bit value 1855 reconstructs Shift-JIS 8a bf (漢).
+  const kanji = symbol('buffer.put(8,4); buffer.put(1,8); buffer.put(1855,13);');
+  const kanjiRgba = new Uint8ClampedArray(kanji.gray.length * 4);
+  for (let i = 0; i < kanji.gray.length; i++) kanjiRgba.set([kanji.gray[i], kanji.gray[i], kanji.gray[i], 255], i * 4);
+  const independentKanji = jsQR(kanjiRgba, kanji.width, kanji.height).chunks[0];
+  assert.equal(independentKanji.type, 'kanji');
+  assert.equal(Buffer.from(independentKanji.bytes).toString('hex'), '8abf');
+  await self.onmessage({ data: { id: 6, operation: 'decode', bytes: kanji.gray, width: kanji.width, height: kanji.height } });
+  assert.equal(response.result.segments[0].mode, 'kanji');
+  assert.equal(Buffer.from(response.result.segments[0].bytes).toString('hex'), '8abf');
+  assert.equal(response.result.textStatus, 'unsupported_kanji');
   console.log('PASS: typed unsupported modes, unknown modes, ECI samples, multiple symbols, and worker statuses');
 }
 
