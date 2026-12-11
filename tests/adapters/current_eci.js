@@ -22,7 +22,7 @@ module.exports = async function createAdapter() {
       response = undefined;
       await self.onmessage({ data: { id: 1, operation: 'decode', bytes: gray, width, height } });
       if (!response || response.error) throw new Error(response?.error || 'Worker did not respond.');
-      if (response.result === null) return { status: 'not_found' };
+      if (response.result === null) return { status: 'not_found', reason: response.status };
       return {
         status: 'decoded',
         events: Array.from(response.result.segments),

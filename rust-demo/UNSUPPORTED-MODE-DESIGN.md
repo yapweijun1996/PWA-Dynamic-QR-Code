@@ -1,6 +1,6 @@
 # Proposed scan failure and unsupported-mode contract
 
-Status: **partly implemented for the local experimental demo**. Version 5 of
+Status: **partly implemented for the local experimental demo**. Version 6 of
 the [contract](CONTRACT.md) reports typed errors for three known unsupported
 modes. It cannot identify every unsupported QR mode, and a null result is not
 evidence that a symbol is absent or unsupported.
@@ -22,7 +22,7 @@ error correction. See [vendor/quircs/LOCAL-CHANGES.md](vendor/quircs/LOCAL-CHANG
 
 ## Proposed result
 
-The table describes the intended categories. The version-5 worker implements
+The table describes the intended categories. The version-6 worker implements
 the first three; input and engine failures currently use the error response
 rather than the last two status strings. Segment-level results are described
 in the scan contract.

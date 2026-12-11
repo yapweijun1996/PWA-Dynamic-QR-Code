@@ -4,6 +4,7 @@ use std::cell::{Cell, RefCell};
 const MAX_TEXT: usize = 600;
 const MAX_DIMENSION: usize = 640;
 const MAX_IMAGE: usize = MAX_DIMENSION * MAX_DIMENSION;
+const MAX_FIVE_POINT_RETRIES: usize = 4;
 
 thread_local! {
     static INPUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
@@ -13,7 +14,7 @@ thread_local! {
 }
 
 #[no_mangle]
-pub extern "C" fn contract_version() -> u32 { 5 }
+pub extern "C" fn contract_version() -> u32 { 6 }
 
 // The worker supplies exactly the requested number of bytes before invoking an operation.
 #[no_mangle]
@@ -101,6 +102,13 @@ pub extern "C" fn generate() -> usize {
     })
 }
 
+fn publish(decoded: quircs::Data) -> i32 {
+    write_segments(&decoded.segments);
+    REPORTED_ECI.with(|eci| eci.set(decoded.eci_assignment.map_or(0, |value| value as i32 + 1)));
+    OUTPUT.with(|output| *output.borrow_mut() = decoded.payload);
+    1
+}
+
 // Returns 1 for decoded payload, 2 for an unsupported mode, 0 for no
 // decodable symbol, and -1 for invalid input. A successful candidate wins.
 #[no_mangle]
@@ -115,17 +123,25 @@ pub extern "C" fn decode(width: usize, height: usize) -> i32 {
         let input = input.borrow();
         if width.checked_mul(height) != Some(input.len()) { return -1; }
         let mut decoder = quircs::Quirc::default();
+        let mut candidates = decoder.identify(width, height, &input);
         let mut unsupported = false;
-        for code in decoder.identify(width, height, &input).flatten() {
-            match code.decode() {
-                Ok(decoded) => {
-                    write_segments(&decoded.segments);
-                    REPORTED_ECI.with(|eci| eci.set(decoded.eci_assignment.map_or(0, |value| value as i32 + 1)));
-                    OUTPUT.with(|output| *output.borrow_mut() = decoded.payload);
-                    return 1;
+        let mut retry_indices = Vec::new();
+        let mut index = 0;
+        while let Some(candidate) = candidates.next() {
+            if let Ok(code) = candidate {
+                match code.decode() {
+                    Ok(decoded) => return publish(decoded),
+                    Err(quircs::DecodeError::UnsupportedMode) => unsupported = true,
+                    Err(_) if retry_indices.len() < MAX_FIVE_POINT_RETRIES => retry_indices.push(index),
+                    Err(_) => {}
                 }
-                Err(quircs::DecodeError::UnsupportedMode) => unsupported = true,
-                Err(_) => {}
+            }
+            index += 1;
+        }
+        // Try every single-point candidate before falling back, preserving existing precedence.
+        for index in retry_indices {
+            if let Ok(code) = candidates.retry_five(index) {
+                if let Ok(decoded) = code.decode() { return publish(decoded); }
             }
         }
         if unsupported { 2 } else { 0 }

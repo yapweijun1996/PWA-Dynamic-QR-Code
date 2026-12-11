@@ -28,7 +28,7 @@ function loadEngine() {
     engine = WebAssembly.instantiateStreaming(fetch('./target/wasm32-unknown-unknown/release/rust_qr_demo.wasm', { cache: 'no-store' }))
       .then(result => {
         const exports = result.instance.exports;
-        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 5 || typeof exports.output_eci !== 'function' || typeof exports.segments_ptr !== 'function' || typeof exports.segments_len !== 'function') {
+        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 6 || typeof exports.output_eci !== 'function' || typeof exports.segments_ptr !== 'function' || typeof exports.segments_len !== 'function') {
           throw new Error('Incompatible QR engine.');
         }
         return exports;
@@ -169,7 +169,7 @@ self.onmessage = async event => {
       const encodedEci = wasm.output_eci();
       const reportedEci = encodedEci === 0 ? null : encodedEci - 1;
       const segments = readSegments(wasm);
-      const result = { version: 5, bytes, segments, reportedEci, ...interpretSegments(segments) };
+      const result = { version: 6, bytes, segments, reportedEci, ...interpretSegments(segments) };
       result.guessedText = null;
       if (result.textStatus === 'ambiguous' && reportedEci === null && !segments.some(segment => segment.mode === 'kanji')) {
         try { result.guessedText = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }

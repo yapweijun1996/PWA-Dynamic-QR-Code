@@ -741,6 +741,20 @@ fn read_cell(q: &Quirc, index: usize, x: i32, y: i32) -> i32 {
     }
 }
 
+// Reuse the detected perspective and threshold for a bounded retry.
+fn read_cell_five(q: &Quirc, index: usize, x: i32, y: i32) -> i32 {
+    let qr = &q.grids[index];
+    let mut score: i32 = 0;
+    for (u, v) in [(0.5, 0.5), (0.25, 0.5), (0.75, 0.5), (0.5, 0.25), (0.5, 0.75)] {
+        let mut p = Point::default();
+        perspective_map(&qr.c, x as f64 + u, y as f64 + v, &mut p);
+        if p.y >= 0 && p.y < q.h as i32 && p.x >= 0 && p.x < q.w as i32 {
+            if q.pixels[(p.y * q.w as i32 + p.x) as usize] != 0 { score += 1; } else { score -= 1; }
+        }
+    }
+    score.signum()
+}
+
 #[derive(Debug)]
 struct Image<'a> {
     pixels: &'a [Pixel],
@@ -1245,10 +1259,12 @@ impl Quirc {
 
     /// Extract the QR-code specified by the given index.
     fn extract(&self, index: usize) -> Result<Code, ExtractError> {
+        self.extract_using(index, false)
+    }
+
+    fn extract_using(&self, index: usize, five: bool) -> Result<Code, ExtractError> {
+        if index >= self.count() { return Err(ExtractError::OutOfBounds); }
         let qr = self.grids[index];
-        if index > self.count() {
-            return Err(ExtractError::OutOfBounds);
-        }
 
         let mut code = Code::default();
 
@@ -1266,7 +1282,8 @@ impl Quirc {
         let mut i = 0;
         for y in 0..qr.grid_size {
             for x in 0..qr.grid_size {
-                if read_cell(self, index, x, y) > 0 {
+                let cell = if five { read_cell_five(self, index, x, y) } else { read_cell(self, index, x, y) };
+                if cell > 0 {
                     code.cell_bitmap[(i >> 3) as usize] =
                         (code.cell_bitmap[(i >> 3) as usize] as i32 | 1 << (i & 7)) as u8
                 }
@@ -1281,6 +1298,14 @@ impl Quirc {
 pub struct CodeIter<'a> {
     quirc: &'a Quirc,
     current: usize,
+}
+
+impl CodeIter<'_> {
+    /// Re-extract a candidate already visited by this iterator using five samples per cell.
+    pub fn retry_five(&self, index: usize) -> Result<Code, ExtractError> {
+        if index >= self.current { return Err(ExtractError::OutOfBounds); }
+        self.quirc.extract_using(index, true)
+    }
 }
 
 impl Iterator for CodeIter<'_> {

@@ -13,6 +13,8 @@ Changes from the published source:
   indicators after error correction; return an error for other unknown modes.
 - Preserve ordered numeric, alphanumeric, byte, Kanji and ECI segments; reject
   truncated character counts and out-of-range numeric/alphanumeric tuples.
+- Expose bounded five-point re-extraction of a previously detected candidate;
+  the demo only uses it after all single-point candidates have failed.
 
 The decoder also exposes a flattened payload, which is not a substitute for its
 segments. Review this patch and its license when upgrading or distributing the

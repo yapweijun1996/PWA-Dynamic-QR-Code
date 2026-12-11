@@ -27,3 +27,16 @@ exit status means correct baselines and no incorrect returned payloads in these
 samples, not that every condition succeeded. This is a small synthetic matrix:
 it does not measure real camera noise, glare, focus, motion, perspective,
 multiple devices, scanner speed, or an operational success rate.
+
+## Erasure-recovery boundary
+
+An isolated matrix-only investigation of `qrco_reader` 0.1.0 found that known
+occlusion regions can help recover some covered symbols, but inaccurate erasure
+hints can also produce a successful decode with incorrect bytes. Marking every
+module as uncertain caused that candidate to reject otherwise readable grids;
+an unhinted success therefore needs to retain precedence. The study
+assumed a perfectly sampled grid and supplied the region externally; it did not
+show that a camera can reliably infer an opaque region. Erasure recovery is not
+part of this demo. In general, Reed–Solomon decoding beyond its guaranteed
+correction range can return an incorrect codeword; see the [CMU explanation](https://www.cs.cmu.edu/~realworld/reedsolomon/reed_solomon_codes.html).
+Do not treat error correction as application-level integrity or authentication.
