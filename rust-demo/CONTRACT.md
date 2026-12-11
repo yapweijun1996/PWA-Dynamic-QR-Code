@@ -14,7 +14,7 @@ The worker accepts a tightly packed 8-bit grayscale image, with positive width a
 
 | Field | Meaning |
 | --- | --- |
-| `version` | Contract version, currently `3`. |
+| `version` | Contract version, currently `4`. |
 | `bytes` | `Uint8Array` containing the decoder's flattened payload bytes. |
 | `segments` | Ordered ECI, numeric, alphanumeric, byte and Kanji segments described below. |
 | `reportedEci` | Last raw ECI assignment, or `null` when no ECI was present. Use `segments` for all assignments and their positions. |
@@ -24,7 +24,9 @@ The worker accepts a tightly packed 8-bit grayscale image, with positive width a
 
 `segments` contains `{ mode: 'eci', assignment }`, `{ mode: 'byte', bytes }`, `{ mode: 'numeric' | 'alphanumeric', text }`, and `{ mode: 'kanji', bytes }`. Byte segments retain their original bytes; Kanji segments contain reconstructed Shift-JIS bytes. Numeric and alphanumeric segments contain the decoded characters. The flattened `bytes` are the concatenation of those representations, not raw QR codewords. Each segment boundary and ECI assignment is preserved, including unknown assignments. ECI remains in effect for subsequent byte segments until the next ECI.
 
-Text interpretation supports ECI 26 (strict UTF-8), ECI 3 (ISO-8859-1), and the invariant printable subset of ECI 170. Consecutive byte segments under one assignment are decoded as one byte stream, so a UTF-8 character can span those boundaries. Byte data under ECI 899 yields `binary`; under another unsupported ECI it yields `unsupported_eci`; invalid bytes yield `invalid_text`; bytes before an ECI yield `ambiguous`; and Kanji yields `unsupported_kanji`. No partial text is returned for these states. A valid UTF-8 guess for a symbol without ECI is exposed only through `guessedText` and is labeled unverified in the UI. Other character sets and Kanji text conversion are not implemented.
+Text interpretation supports ECI 1 and 3 (ISO-8859-1), 20 (Shift_JIS), 21–24 (Windows-1250, 1251, 1252 and 1256), 25 (UTF-16BE), 26 (UTF-8), 27 (ASCII), 28 (Big5), 29 (GB18030), 30 (EUC-KR), and the invariant printable subset of ECI 170. QR Kanji is interpreted as Shift_JIS. Consecutive byte segments under one assignment are decoded as one byte stream, so a character can span those boundaries. Byte data under ECI 899 yields `binary`; under another unsupported ECI or when the runtime lacks its decoder it yields `unsupported_eci`; unavailable Shift_JIS for Kanji yields `unsupported_kanji`; invalid bytes yield `invalid_text`; and bytes before an ECI yield `ambiguous`. No partial text is returned for these states. A valid UTF-8 guess for a symbol without ECI is exposed only through `guessedText` and is labeled unverified in the UI. Other character sets are not implemented.
+
+ECI numbers follow the [ZXing character-set table](https://github.com/zxing/zxing/blob/master/core/src/main/java/com/google/zxing/common/CharacterSetECI.java). Browser text decoding uses [WHATWG encoding mappings](https://encoding.spec.whatwg.org/); Windows-1252 is mapped explicitly to avoid runtime differences. These mappings can differ from other codec implementations: for example, Shift_JIS bytes `81 60` decode as U+FF5E under WHATWG. Raw segment bytes remain available for consumers needing a different mapping. UTF-8 and UTF-16BE byte-order marks are preserved as text. This policy does not establish full ISO ECI conformance.
 
 `unsupported_mode` is returned only after error correction identifies a structured-append or FNC1 mode in a candidate and no candidate was decoded. Unknown mode indicators, damaged images and other errors are reported as `no_decodable_symbol`; this does not prove a symbol was absent. In the camera UI, three consecutive unsupported frames stop scanning and show a warning; any different scan status resets the count. This heuristic has synthetic coverage only and is not a device-qualified identity check.
 

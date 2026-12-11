@@ -125,7 +125,7 @@ async function main() {
   assert.equal(response.result.text, null);
 
   // QR Kanji 13-bit value 1855 reconstructs Shift-JIS 8a bf (漢).
-  const kanji = symbol('buffer.put(8,4); buffer.put(1,8); buffer.put(1855,13);');
+  const kanji = symbol('buffer.put(8,4); buffer.put(1,8); buffer.put(1855,13);', '', []);
   const kanjiRgba = new Uint8ClampedArray(kanji.gray.length * 4);
   for (let i = 0; i < kanji.gray.length; i++) kanjiRgba.set([kanji.gray[i], kanji.gray[i], kanji.gray[i], 255], i * 4);
   const independentKanji = jsQR(kanjiRgba, kanji.width, kanji.height).chunks[0];
@@ -134,7 +134,8 @@ async function main() {
   await self.onmessage({ data: { id: 6, operation: 'decode', bytes: kanji.gray, width: kanji.width, height: kanji.height } });
   assert.equal(response.result.segments[0].mode, 'kanji');
   assert.equal(Buffer.from(response.result.segments[0].bytes).toString('hex'), '8abf');
-  assert.equal(response.result.textStatus, 'unsupported_kanji');
+  assert.equal(response.result.textStatus, 'complete');
+  assert.equal(response.result.text, '\u6f22');
   console.log('PASS: typed unsupported modes, unknown modes, ECI samples, multiple symbols, and worker statuses');
 }
 

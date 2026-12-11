@@ -1,6 +1,6 @@
 'use strict';
 
-const worker = new Worker('worker.js?v=contract-3');
+const worker = new Worker('worker.js?v=contract-4');
 const pending = new Map();
 let nextId = 0;
 let workerFailure = null;

@@ -24,7 +24,7 @@ function render(size, dark) {
 async function main() {
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   const wasm = instance.exports;
-  assert.equal(wasm.contract_version(), 3);
+  assert.equal(wasm.contract_version(), 4);
   function input(bytes) {
     const ptr = wasm.input_buffer(bytes.length);
     if (ptr) new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
@@ -96,7 +96,7 @@ async function main() {
   }
 
   const utf8 = await scan(qrWithSegments(qrcode, [['Hello 世界', 'UTF8']]));
-  assert.equal(utf8.version, 3);
+  assert.equal(utf8.version, 4);
   assert.equal(utf8.reportedEci, 26);
   assert.equal(utf8.text, 'Hello 世界');
   assert.equal(utf8.textStatus, 'complete');
@@ -117,8 +117,8 @@ async function main() {
   const other = await scan(qrWithSegments(eciFixture('1'), [['ASCII', 'UTF8']]));
   assert.equal(other.reportedEci, 1);
   assert.deepEqual(Buffer.from(other.bytes), Buffer.from('ASCII'));
-  assert.equal(other.text, null);
-  assert.equal(other.textStatus, 'unsupported_eci');
+  assert.equal(other.text, 'ASCII');
+  assert.equal(other.textStatus, 'complete');
 
   const unknown = await scan(qrWithSegments(eciFixture('99'), [['ASCII', 'UTF8']]));
   assert.equal(unknown.reportedEci, 99);
@@ -129,8 +129,8 @@ async function main() {
   const mixed = await scan(qrWithSegments(eciFixture('i === 0 ? 1 : 26'), [['A', 'UTF8'], ['B', 'UTF8']]));
   assert.equal(mixed.reportedEci, 26);
   assert.deepEqual(Buffer.from(mixed.bytes), Buffer.from('AB'));
-  assert.equal(mixed.text, null);
-  assert.equal(mixed.textStatus, 'unsupported_eci');
+  assert.equal(mixed.text, 'AB');
+  assert.equal(mixed.textStatus, 'complete');
   console.log('PASS: independent interoperability, encoding uncertainty, binary payloads, and invalid input');
 }
 

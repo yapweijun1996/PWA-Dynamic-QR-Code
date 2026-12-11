@@ -7,7 +7,7 @@ function loadEngine() {
     engine = WebAssembly.instantiateStreaming(fetch('./target/wasm32-unknown-unknown/release/rust_qr_demo.wasm', { cache: 'no-store' }))
       .then(result => {
         const exports = result.instance.exports;
-        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 3 || typeof exports.output_eci !== 'function' || typeof exports.segments_ptr !== 'function' || typeof exports.segments_len !== 'function') {
+        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 4 || typeof exports.output_eci !== 'function' || typeof exports.segments_ptr !== 'function' || typeof exports.segments_len !== 'function') {
           throw new Error('Incompatible QR engine.');
         }
         return exports;
@@ -49,6 +49,19 @@ function readSegments(wasm) {
 // Only decode explicitly supported ECIs; adjacent byte segments share a stream.
 function interpretSegments(segments) {
   let assignment = null, text = '', pending = [];
+  const labels = {
+    20: 'shift_jis', 21: 'windows-1250', 22: 'windows-1251',
+    24: 'windows-1256', 25: 'utf-16be',
+    26: 'utf-8', 28: 'big5', 29: 'gb18030', 30: 'euc-kr',
+  };
+  function decodeLabel(label, bytes, unsupportedStatus) {
+    let decoder;
+    try { decoder = new TextDecoder(label, { fatal: true, ignoreBOM: true }); }
+    catch (_) { return unsupportedStatus; }
+    try { text += decoder.decode(bytes); }
+    catch (_) { return 'invalid_text'; }
+    return null;
+  }
   function flush() {
     if (!pending.length) return null;
     const length = pending.reduce((sum, bytes) => sum + bytes.length, 0);
@@ -58,24 +71,36 @@ function interpretSegments(segments) {
     pending = [];
     if (assignment === null) return 'ambiguous';
     if (assignment === 899) return 'binary';
-    if (assignment === 3) { text += Array.from(bytes, byte => String.fromCharCode(byte)).join(''); return null; }
+    if (assignment === 1 || assignment === 3) { text += Array.from(bytes, byte => String.fromCharCode(byte)).join(''); return null; }
+    if (assignment === 23) {
+      // Node and browser decoders can disagree; use the WHATWG windows-1252 index.
+      const c1 = '\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178';
+      text += Array.from(bytes, byte => byte >= 0x80 && byte <= 0x9f ? c1[byte - 0x80] : String.fromCharCode(byte)).join('');
+      return null;
+    }
+    if (assignment === 27) {
+      if (bytes.some(byte => byte > 0x7f)) return 'invalid_text';
+      text += Array.from(bytes, byte => String.fromCharCode(byte)).join('');
+      return null;
+    }
     if (assignment === 170) {
       const forbidden = '#$@[\\]^`{|}~';
       if (Array.from(bytes).some(byte => byte < 0x20 || byte > 0x7e || forbidden.includes(String.fromCharCode(byte)))) return 'invalid_text';
       text += Array.from(bytes, byte => String.fromCharCode(byte)).join('');
       return null;
     }
-    if (assignment !== 26) return 'unsupported_eci';
-    try { text += new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
-    catch (_) { return 'invalid_text'; }
-    return null;
+    const label = labels[assignment];
+    return label ? decodeLabel(label, bytes, 'unsupported_eci') : 'unsupported_eci';
   }
   for (const segment of segments) {
     if (segment.mode === 'byte') { pending.push(segment.bytes); continue; }
     const error = flush();
     if (error) return { textStatus: error, text: null };
     if (segment.mode === 'eci') assignment = segment.assignment;
-    else if (segment.mode === 'kanji') return { textStatus: 'unsupported_kanji', text: null };
+    else if (segment.mode === 'kanji') {
+      const error = decodeLabel('shift_jis', segment.bytes, 'unsupported_kanji');
+      if (error) return { textStatus: error, text: null };
+    }
     else text += segment.text;
   }
   const error = flush();
@@ -111,7 +136,7 @@ self.onmessage = async event => {
       const encodedEci = wasm.output_eci();
       const reportedEci = encodedEci === 0 ? null : encodedEci - 1;
       const segments = readSegments(wasm);
-      const result = { version: 3, bytes, segments, reportedEci, ...interpretSegments(segments) };
+      const result = { version: 4, bytes, segments, reportedEci, ...interpretSegments(segments) };
       result.guessedText = null;
       if (result.textStatus === 'ambiguous' && reportedEci === null && !segments.some(segment => segment.mode === 'kanji')) {
         try { result.guessedText = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes); }
