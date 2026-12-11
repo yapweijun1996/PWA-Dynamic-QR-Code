@@ -42,7 +42,7 @@ Install Rust with rustup and the appropriate native linker for your platform. Fr
 
 The build output is generated under `rust-demo/target` and is not tracked. After updating local source files, hard-refresh an already-open demo to pick up the latest HTML and scripts. The exact dependencies are recorded in `rust-demo/Cargo.lock`. The demo uses a [locally patched copy of quircs](rust-demo/vendor/quircs/LOCAL-CHANGES.md); review its license and all dependency licenses before distribution.
 
-An independent [ECI segment corpus](tests/fixtures/ECI-CORPUS.md) checks candidate decoders against fixed matrices and explicit expected segments. Run `node tests/check_eci_candidate.js tests/adapters/current_eci.js` after building the demo. Passing the corpus does not establish full standards conformance.
+An independent [ECI segment corpus](tests/fixtures/ECI-CORPUS.md) checks candidate decoders against fixed matrices and explicit expected segments. Run `node tests/check_eci_candidate.js tests/adapters/current_eci.js` after building the demo. [Synthetic image condition checks](tests/fixtures/IMAGE-CONDITIONS.md) measure rotation, lighting and occlusion. Passing these checks does not establish full standards conformance or real camera reliability.
 
 ## Rust engine roadmap
 
