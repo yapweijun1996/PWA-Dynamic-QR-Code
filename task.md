@@ -1,6 +1,6 @@
 # Universal Cross-platform Rust QR Engine V1.1
 
-Status: **planned, design candidate**. No Rust engine, bindings, or cross-platform release has been implemented or qualified here. Keep the current browser-only JavaScript generator and scanner working while the new engine is evaluated. Nothing in this roadmap activates a security, attendance, payment, or deployment policy.
+Status: **planned, design candidate**. An experimental local Rust/WASM text QR demo exists in `rust-demo`; it does not implement or qualify this full design, native bindings, or a cross-platform release. Keep the current browser-only JavaScript generator and scanner working while the new engine is evaluated. Nothing in this roadmap activates a security, attendance, payment, or deployment policy.
 
 ## Source and scope
 

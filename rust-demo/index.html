@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rust QR Demo</title>
+  <link rel="icon" href="../assets/sample-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html" aria-label="Dynamic QR Studio home"><img src="../assets/sample-logo.svg" alt="" width="38" height="38"><span>dynamic<span class="brand-accent">.</span><small>QR STUDIO</small></span></a>
+    <nav aria-label="Main navigation"><a href="../index.html">Create</a><a href="../universal-qr.html">Universal</a><a href="../qr-scanner.html">Scan</a></nav>
+    <span class="local-badge"><span></span> Browser only</span>
+  </header>
+  <main class="workspace">
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span> LOCAL EXPERIMENT</div><h1>Text, meet <em>QR.</em></h1><p>Generate and scan text on this device using the Rust QR demo.</p></div></div>
+    <div class="demo-grid">
+      <section class="settings-card" aria-labelledby="create-heading">
+        <div class="settings-heading"><span class="section-kicker">CREATE</span><h2 id="create-heading">Make a QR code</h2><p>Enter up to 600 UTF-8 bytes.</p></div>
+        <form id="generate-form" class="universal-form">
+          <label class="field" for="content">Text<textarea id="content" rows="5" required></textarea></label>
+          <button class="button button-primary" type="submit">Generate QR <span aria-hidden="true">↗</span></button>
+        </form>
+        <p id="generate-status" role="status">Enter text to create a QR code.</p>
+        <div class="demo-qr"><canvas id="qr" width="360" height="360" role="img" aria-label="Generated QR code" hidden></canvas></div>
+      </section>
+      <section class="scanner-card" aria-labelledby="scan-heading">
+        <div class="card-top"><div><span class="section-kicker">SCAN</span><h2 id="scan-heading">Read a QR code</h2></div><span class="live-pill">Camera</span></div>
+        <div class="camera"><video id="camera" playsinline muted aria-label="Camera preview"></video><div class="camera-placeholder" aria-hidden="true"><span>⌗</span><small>YOUR CAMERA PREVIEW</small></div><div class="scan-frame" aria-hidden="true"></div></div>
+        <div class="scanner-controls"><p id="scan-status" role="status">Select Start camera to begin.</p><div class="scanner-actions"><button class="button button-primary" id="start" type="button">Start camera</button><button class="button button-secondary" id="stop" type="button" disabled>Stop</button></div></div>
+        <div id="result-panel" class="scan-result" hidden><span class="section-kicker">SCAN RESULT</span><p id="result-note"></p><code id="result"></code><details><summary>Decoded bytes (hex)</summary><code id="result-bytes"></code></details></div>
+        <p class="demo-note">Camera access requires HTTPS or localhost. Text is a best-effort UTF-8 interpretation; its original encoding cannot always be verified. Links are not opened automatically.</p>
+        <canvas id="frame" hidden></canvas>
+      </section>
+    </div>
+    <footer class="site-footer"><span>PROCESSED ON YOUR DEVICE <span aria-hidden="true">✳</span></span><a href="../index.html">Back to QR Studio ↗</a></footer>
+  </main>
+  <script src="demo.js?v=contract-1"></script>
+</body>
+</html>

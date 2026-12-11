@@ -1,0 +1,58 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '../rust-demo/worker.js'), 'utf8');
+function worker(instantiateStreaming) {
+  const messages = [];
+  const self = { postMessage: message => messages.push(message) };
+  const memory = new WebAssembly.Memory({ initial: 1 });
+  new Uint8Array(memory.buffer)[8] = 1;
+  const exports = { memory, contract_version: () => 1, input_buffer: () => 1, generate: () => 1, output_ptr: () => 8, output_len: () => 1, output_eci: () => 0 };
+  let fetches = 0;
+  vm.runInNewContext(source, {
+    self, Uint8Array, TextDecoder,
+    fetch: (_, options) => { assert.equal(options.cache, 'no-store'); fetches++; return Promise.resolve({}); },
+    WebAssembly: { instantiateStreaming: response => instantiateStreaming(response, exports) },
+  });
+  return { self, messages, fetchCount: () => fetches };
+}
+
+async function main() {
+  let finish;
+  const delayed = new Promise(resolve => { finish = resolve; });
+  const concurrent = worker((_, exports) => delayed.then(() => ({ instance: { exports } })));
+  assert.equal(concurrent.fetchCount(), 1, 'worker should start preloading immediately');
+  const first = concurrent.self.onmessage({ data: { id: 1, operation: 'generate', bytes: new Uint8Array([65]) } });
+  const second = concurrent.self.onmessage({ data: { id: 2, operation: 'generate', bytes: new Uint8Array([66]) } });
+  assert.equal(concurrent.fetchCount(), 1, 'operations must share the in-flight initialization');
+  finish();
+  await Promise.all([first, second]);
+  assert.deepEqual(concurrent.messages.map(message => message.id), [1, 2]);
+  assert.ok(concurrent.messages.every(message => message.size === 1 && message.matrix[0] === 1));
+
+  let attempts = 0;
+  const retry = worker((_, exports) => ++attempts === 1
+    ? Promise.reject(new Error('network failure'))
+    : Promise.resolve({ instance: { exports } }));
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(retry.fetchCount(), 1);
+  await retry.self.onmessage({ data: { id: 3, operation: 'generate', bytes: new Uint8Array([65]) } });
+  assert.equal(retry.fetchCount(), 2, 'a failed background load must be retried');
+  assert.equal(retry.messages[0].size, 1);
+
+  let versions = 0;
+  const incompatible = worker((_, exports) => Promise.resolve({
+    instance: { exports: ++versions === 1 ? { ...exports, contract_version: () => 0 } : exports },
+  }));
+  await new Promise(resolve => setImmediate(resolve));
+  await incompatible.self.onmessage({ data: { id: 4, operation: 'generate', bytes: new Uint8Array([65]) } });
+  assert.equal(incompatible.fetchCount(), 2, 'an incompatible engine must be retried');
+  assert.equal(incompatible.messages[0].size, 1);
+  console.log('PASS: WASM preloading, shared initialization, and retry after loading or version failure');
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,9 @@
+.demo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.demo-grid .settings-card, .demo-grid .scanner-card { min-width: 0; }
+.demo-grid textarea { width: 100%; min-height: 130px; padding: 11px; color: #294e3d; background: #fbfcfa; border: 1px solid #dce7dc; border-radius: 8px; resize: vertical; font: inherit; font-size: 14px; }
+.demo-qr { display: flex; justify-content: center; padding: 24px 26px 26px; }
+.demo-qr canvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+.demo-qr canvas[hidden] { display: none; }
+.demo-note { margin: 18px 28px 0; color: #64756c; font-size: .85rem; line-height: 1.5; }
+#generate-status { margin: 0 26px; color: #526d5d; font-size: 13px; line-height: 1.5; }
+@media (max-width: 760px) { .demo-grid { grid-template-columns: 1fr; } }

@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "samples": [
+    {
+      "id": "utf8",
+      "events": [{"mode": "eci", "assignment": 26}, {"mode": "byte", "hex": "48656c6c6f20e4b896e7958c"}],
+      "textStatus": "complete", "text": "Hello 世界"
+    },
+    {
+      "id": "latin1",
+      "events": [{"mode": "eci", "assignment": 3}, {"mode": "byte", "hex": "c3a9"}],
+      "textStatus": "complete", "text": "Ã©"
+    },
+    {
+      "id": "mixed_latin1_utf8",
+      "events": [{"mode": "eci", "assignment": 3}, {"mode": "byte", "hex": "c3a9"}, {"mode": "eci", "assignment": 26}, {"mode": "byte", "hex": "486920e4b896e7958c"}],
+      "textStatus": "complete", "text": "Ã©Hi 世界"
+    },
+    {
+      "id": "eci_170",
+      "events": [{"mode": "eci", "assignment": 170}, {"mode": "byte", "hex": "54657374"}],
+      "textStatus": "complete", "text": "Test"
+    },
+    {
+      "id": "binary_899",
+      "events": [{"mode": "eci", "assignment": 899}, {"mode": "byte", "hex": "00ff80"}],
+      "textStatus": "binary", "text": null
+    },
+    {
+      "id": "unknown_99",
+      "events": [{"mode": "eci", "assignment": 99}, {"mode": "byte", "hex": "54657374"}],
+      "textStatus": "unsupported_eci", "text": null
+    },
+    {
+      "id": "unknown_999999",
+      "events": [{"mode": "eci", "assignment": 999999}, {"mode": "byte", "hex": "54657374"}],
+      "textStatus": "unsupported_eci", "text": null
+    },
+    {
+      "id": "no_eci",
+      "events": [{"mode": "byte", "hex": "e4bda0e5a5bd"}],
+      "textStatus": "ambiguous", "text": null
+    },
+    {
+      "id": "invalid_utf8",
+      "events": [{"mode": "eci", "assignment": 26}, {"mode": "byte", "hex": "fffe"}],
+      "textStatus": "invalid_text", "text": null
+    },
+    {
+      "id": "mixed_modes",
+      "events": [{"mode": "numeric", "text": "123"}, {"mode": "alphanumeric", "text": "ABC"}, {"mode": "eci", "assignment": 26}, {"mode": "byte", "hex": "e4b896e7958c"}],
+      "textStatus": "complete", "text": "123ABC世界"
+    }
+  ]
+}

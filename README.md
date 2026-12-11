@@ -34,9 +34,19 @@ For a clearer camera image, display the QR at a useful size, use a dark foregrou
 
 Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_mask_rotation.js`, `node tests/test_universal_qr.js`, `node tests/test_qr_dot_motion.js`, and `node tests/test_qr_scanner.js`. The bundled QR libraries retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`.
 
+## Rust/WASM local demo
+
+The experimental [Rust QR demo](rust-demo/) generates and scans text on the device. It is separate from the existing JavaScript app and is not included in the GitHub Pages deployment. Its worker starts loading the WASM engine when the page opens; if loading fails, the next operation retries. It encodes UTF-8 with ECI 26. Scanning preserves the decoder's payload bytes and labels any UTF-8 interpretation as unverified; unknown and mixed encodings cannot be fully identified. The [scan result contract](rust-demo/CONTRACT.md) explains these limits. It is not an authentication or dynamic-token scanner.
+
+Install Rust with rustup and the appropriate native linker for your platform. From the `rust-demo` directory, run `cargo build --locked --release --target wasm32-unknown-unknown`. The directory's `rust-toolchain.toml` selects the toolchain and WASM target. From the repository root, run `python -m http.server 8000 --bind 127.0.0.1`, then open `http://localhost:8000/rust-demo/`. Camera permission requires localhost or HTTPS. Run `node tests/test_rust_qr_demo.js` after building to check interoperability against the bundled JavaScript QR libraries, and `node tests/test_rust_qr_worker.js` to check preloading and retry behavior.
+
+The build output is generated under `rust-demo/target` and is not tracked. After updating local source files, hard-refresh an already-open demo to pick up the latest HTML and scripts. The exact dependencies are recorded in `rust-demo/Cargo.lock`; `qrcodegen` and `quircs` are MIT-licensed, with additional dependencies recorded in the lockfile. Review the complete dependency licenses before distribution.
+
+An independent [ECI segment corpus](tests/fixtures/ECI-CORPUS.md) checks candidate decoders against fixed matrices and explicit expected segments. The current version-1 demo does not pass the proposed segment conformance check.
+
 ## Rust engine roadmap
 
-The proposed Universal Cross-platform Rust QR Engine V1.1 is documented in [task.md](task.md). It covers generation and reading through a shared Rust core and platform-specific adapters. This is a design plan; this project currently uses JavaScript and does not yet include a Rust or WebAssembly QR engine.
+The proposed Universal Cross-platform Rust QR Engine V1.1 is documented in [task.md](task.md). It covers generation and reading through a shared Rust core and platform-specific adapters. The local demo is an unqualified experiment, not an implementation or release of the full roadmap.
 
 ## GitHub Pages
 
