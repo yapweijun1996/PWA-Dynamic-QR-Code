@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const runQrWorker = require('./run_qr_worker.js');
 const qrcode = require('../vendor/qrcode-generator/qrcode.js');
 const jsQR = require('../vendor/jsqr/jsQR.js');
 
@@ -68,7 +69,7 @@ async function main() {
 
   const messages = [];
   const worker = { postMessage: message => messages.push(message) };
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../rust-demo/worker.js'), 'utf8'), {
+  runQrWorker({
     self: worker, Uint8Array, TextDecoder,
     fetch: () => Promise.resolve({}),
     WebAssembly: { instantiateStreaming: () => Promise.resolve({ instance }) },

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const runQrWorker = require('./run_qr_worker.js');
 const { loadCases, render } = require('./eci_helpers.js');
 const jsQR = require('../vendor/jsqr/jsQR.js');
 
@@ -90,7 +91,7 @@ async function main() {
 
   let response;
   const self = { postMessage: message => { response = message; } };
-  vm.runInNewContext(fs.readFileSync(path.join(root, 'rust-demo/worker.js'), 'utf8'), {
+  runQrWorker({
     self, Uint8Array, TextDecoder, fetch: () => Promise.resolve({}),
     WebAssembly: { instantiateStreaming: () => Promise.resolve({ instance }) },
   });

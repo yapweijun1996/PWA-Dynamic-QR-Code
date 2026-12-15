@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const vm = require('node:vm');
+const runQrWorker = require('../run_qr_worker.js');
 
 // Adapts the current worker's ordered segment and text result.
 module.exports = async function createAdapter() {
@@ -12,7 +12,7 @@ module.exports = async function createAdapter() {
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   let response;
   const self = { postMessage: message => { response = message; } };
-  vm.runInNewContext(fs.readFileSync(path.join(root, 'rust-demo/worker.js'), 'utf8'), {
+  runQrWorker({
     self, Uint8Array, TextDecoder,
     fetch: () => Promise.resolve({}),
     WebAssembly: { instantiateStreaming: () => Promise.resolve({ instance }) },

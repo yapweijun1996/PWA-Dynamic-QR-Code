@@ -12,8 +12,14 @@ async function main() {
       hidden: false, disabled: false, textContent: '', value: '', listeners: {},
       addEventListener(type, listener) { this.listeners[type] = listener; },
       querySelector() { return { disabled: false }; },
-      getContext() { return { drawImage() {}, getImageData: () => ({ data: new Uint8Array([0, 0, 0, 255]) }) }; },
-      play: async () => {}, readyState: 2, videoWidth: 1, videoHeight: 1,
+      getContext() {
+        return {
+          drawImage(video, ...rect) { assert.deepEqual(rect, [0, 185, 360, 270, 0, 0, 360, 270]); },
+          getImageData: (x, y, width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }),
+        };
+      },
+      play: async () => {}, readyState: 2, videoWidth: 360, videoHeight: 640,
+      getBoundingClientRect: () => ({ width: 400, height: 300 }),
     });
     return elements.get(id);
   }
@@ -29,7 +35,8 @@ async function main() {
   }
   const document = { getElementById: element, addEventListener() {}, hidden: false };
   const stream = { getTracks: () => [{ stop: () => { stopped++; } }] };
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../rust-demo/demo.js'), 'utf8'), {
+  const source = ['../qr-camera.js', '../rust-demo/demo.js'].map(file => fs.readFileSync(path.join(__dirname, file), 'utf8')).join('\n');
+  vm.runInNewContext(source, {
     document, window: { addEventListener() {} }, Worker: FakeWorker,
     navigator: { mediaDevices: { getUserMedia: async () => stream } },
     requestAnimationFrame: fn => { nextFrame = fn; return 1; }, cancelAnimationFrame() { nextFrame = null; },

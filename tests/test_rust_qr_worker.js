@@ -1,11 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const runQrWorker = require('./run_qr_worker.js');
 
-const source = fs.readFileSync(path.join(__dirname, '../rust-demo/worker.js'), 'utf8');
 function worker(instantiateStreaming) {
   const messages = [];
   const self = { postMessage: message => messages.push(message) };
@@ -13,7 +10,7 @@ function worker(instantiateStreaming) {
   new Uint8Array(memory.buffer)[8] = 1;
   const exports = { memory, contract_version: () => 6, input_buffer: () => 1, generate: () => 1, output_ptr: () => 8, output_len: () => 1, output_eci: () => 0, segments_ptr: () => 0, segments_len: () => 0 };
   let fetches = 0;
-  vm.runInNewContext(source, {
+  runQrWorker({
     self, Uint8Array, TextDecoder,
     fetch: (_, options) => { assert.equal(options.cache, 'no-store'); fetches++; return Promise.resolve({}); },
     WebAssembly: { instantiateStreaming: response => instantiateStreaming(response, exports) },

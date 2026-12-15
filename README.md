@@ -22,7 +22,9 @@ The **Border animation** section offers 30 effects grouped into classic, beam, l
 
 ## Scanning and camera focus
 
-The scanner requests a rear-facing camera when available and continuously attempts to decode video frames while the camera is running. If a dynamic code is expired or malformed, scanning continues for the next code. The camera stops after a successful scan or when the scanner page is hidden. The scanner currently relies on the camera and browser's default focus behavior; it does not explicitly request continuous autofocus or detect whether the image is blurry.
+The scanner requests a rear-facing camera when available. It checks the center guide first, then the full visible preview if the guide yields no code. Both the web scanner and the Rust demo exclude video areas cropped out of the preview. If the web scanner reads an expired or malformed dynamic code, it keeps scanning. The camera stops after a result is displayed or when the page is hidden. Focus uses the camera and browser defaults.
+
+The web scanner and the Rust demo share the [QR text decoder](qr-text.js) and its [supported character encodings](rust-demo/CONTRACT.md#scanning). The web scanner follows ECI changes in segment order. When byte data lacks an encoding declaration, a valid UTF-8 interpretation is labeled unverified. Binary data, unsupported encodings and undecodable text are shown as hexadecimal bytes with an explanation. The [Unicode mapping license](rust-demo/vendor/unicode/LICENSE) accompanies the shared tables.
 
 For a clearer camera image, display the QR at a useful size, use a dark foreground on a white background, and keep the white margin around it unobstructed. Hold the camera steady and move it slowly closer or farther until the code is sharp. A distance of about 15–20 cm can be a starting point, but the usable distance depends on the camera and displayed QR size. Avoid glare on the screen; a slight change in angle or room lighting may help. Wait through a refresh if the code is transitioning, and test again after changing the logo or module style.
 

@@ -4,12 +4,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const runQrWorker = require('./run_qr_worker.js');
 const jsQR = require('../vendor/jsqr/jsQR.js');
 const { render } = require('./eci_helpers.js');
 
 const root = path.resolve(__dirname, '..');
 const generator = fs.readFileSync(path.join(root, 'vendor/qrcode-generator/qrcode.js'), 'utf8');
-const workerSource = fs.readFileSync(path.join(root, 'rust-demo/worker.js'), 'utf8');
 
 // These bytes and expected Unicode values are cross-checked with Python codecs.
 const cases = [
@@ -70,7 +70,7 @@ async function main() {
   function worker(Decoder = TextDecoder) {
     let response;
     const self = { postMessage: message => { response = message; } };
-    vm.runInNewContext(workerSource, {
+    runQrWorker({
       self, Uint8Array, TextDecoder: Decoder, fetch: () => Promise.resolve({}),
       WebAssembly: { instantiateStreaming: () => Promise.resolve({ instance }) },
     });

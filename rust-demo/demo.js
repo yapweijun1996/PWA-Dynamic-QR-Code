@@ -104,10 +104,10 @@ async function scanFrame(timestamp) {
     decodeBusy = true;
     lastScan = timestamp;
     try {
-      const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
-      frame.width = Math.max(1, Math.round(video.videoWidth * scale));
-      frame.height = Math.max(1, Math.round(video.videoHeight * scale));
-      frameContext.drawImage(video, 0, 0, frame.width, frame.height);
+      if (!captureQrPreview(video, frame, frameContext)) {
+        frameRequest = requestAnimationFrame(scanFrame);
+        return;
+      }
       const rgba = frameContext.getImageData(0, 0, frame.width, frame.height).data;
       const gray = new Uint8Array(frame.width * frame.height);
       for (let i = 0; i < gray.length; i++) gray[i] = (77 * rgba[i * 4] + 150 * rgba[i * 4 + 1] + 29 * rgba[i * 4 + 2]) >> 8;

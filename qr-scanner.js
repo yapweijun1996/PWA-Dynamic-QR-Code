@@ -11,6 +11,7 @@ function classifyDynamicQr(value, now) {
 }
 
 const video = document.getElementById('camera');
+const guide = document.querySelector('.scan-frame');
 const canvas = document.getElementById('frame');
 const context = canvas.getContext('2d', { willReadFrequently: true });
 const startButton = document.getElementById('start');
@@ -36,25 +37,67 @@ function stopCamera() {
   stopButton.disabled = true;
 }
 
+function readRegion(x, y, width, height) {
+  const image = context.getImageData(x, y, width, height);
+  return jsQR(image.data, image.width, image.height, { inversionAttempts: 'attemptBoth' });
+}
+
+function readPreview() {
+  const preview = captureQrPreview(video, canvas, context);
+  if (!preview) return null;
+  const box = guide.getBoundingClientRect();
+  const scaleX = canvas.width / preview.width, scaleY = canvas.height / preview.height;
+  const x = Math.max(0, Math.round((box.left - preview.left) * scaleX));
+  const y = Math.max(0, Math.round((box.top - preview.top) * scaleY));
+  const width = Math.min(canvas.width - x, Math.round(box.width * scaleX));
+  const height = Math.min(canvas.height - y, Math.round(box.height * scaleY));
+  // Prefer a code inside the guide, but still accept a larger code in the preview.
+  const centered = width > 0 && height > 0 && readRegion(x, y, width, height);
+  return centered || readRegion(0, 0, canvas.width, canvas.height);
+}
+
+function scanResult(code) {
+  const segments = code.chunks.map(chunk => {
+    if (chunk.type === 'eci') return { mode: 'eci', assignment: chunk.assignmentNumber };
+    if (chunk.type === 'byte' || chunk.type === 'kanji') return { mode: chunk.type, bytes: Uint8Array.from(chunk.bytes) };
+    return { mode: chunk.type, text: chunk.text };
+  });
+  const bytes = Uint8Array.from(code.binaryData);
+  const decoded = interpretQrText(segments, bytes);
+  const text = decoded.text ?? decoded.guessedText;
+  if (text && /[^\s\x00-\x1f\x7f-\x9f]/u.test(text)) {
+    return { text, message: decoded.text === null ? 'QR scanned. UTF-8 interpretation is unverified.' : 'QR scanned.' };
+  }
+  const reasons = {
+    binary: 'Binary QR data.',
+    unsupported_eci: 'Unsupported QR encoding.',
+    unsupported_kanji: 'Kanji decoding is unavailable.',
+    invalid_text: 'Invalid text for the declared encoding.',
+    ambiguous: 'Unknown text encoding.',
+  };
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(' ');
+  return {
+    text: null,
+    display: hex || '(empty)',
+    message: hex ? (reasons[decoded.textStatus] || 'No readable text.') + ' Showing bytes in hex.' : 'Empty QR data.',
+  };
+}
+
 function scanFrame(timestamp) {
   frameRequest = null;
   if (!stream) return;
   try {
     if (timestamp - lastScan >= 100 && video.readyState >= 2 && video.videoWidth && video.videoHeight) {
       lastScan = timestamp;
-      const scale = Math.min(1, 640 / Math.max(video.videoWidth, video.videoHeight));
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const image = context.getImageData(0, 0, canvas.width, canvas.height);
-      const code = jsQR(image.data, image.width, image.height, { inversionAttempts: 'attemptBoth' });
+      const code = readPreview();
       if (code) {
-        const result = classifyDynamicQr(code.data, Date.now());
+        const { text, display, message } = scanResult(code);
+        const result = text === null ? 'other' : classifyDynamicQr(text, Date.now());
         if (result === 'valid' || result === 'other') {
           stopCamera();
-          resultValue.textContent = code.data;
+          resultValue.textContent = text ?? display;
           resultPanel.hidden = false;
-          status.textContent = result === 'valid' ? 'Dynamic QR scanned.' : 'QR scanned.';
+          status.textContent = result === 'valid' ? 'Dynamic QR scanned.' : message;
           return;
         }
         status.textContent = result === 'expired'

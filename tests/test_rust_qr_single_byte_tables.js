@@ -7,8 +7,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const reference = require('./fixtures/eci-single-byte-hashes.json');
 
-const source = fs.readFileSync(path.join(__dirname, '../rust-demo/worker.js'), 'utf8');
-const context = { self: {}, Uint8Array, TextDecoder, fetch: () => Promise.reject(new Error('offline')) };
+const source = fs.readFileSync(path.join(__dirname, '../qr-text.js'), 'utf8');
+const context = { Uint8Array, TextDecoder };
 vm.runInNewContext(source, context);
 assert.equal(reference.schemaVersion, 1);
 for (const { assignment, encoding, sha256 } of reference.cases) {
