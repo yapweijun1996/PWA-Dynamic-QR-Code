@@ -81,7 +81,7 @@ function independent(image) {
 }
 
 async function main() {
-  const wasmPath = path.join(__dirname, '../rust-demo/target/wasm32-unknown-unknown/release/rust_qr_demo.wasm');
+  const wasmPath = path.join(__dirname, '../rust-demo/qr_engine.wasm');
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   const wasm = instance.exports, samples = specs.map(sample);
   for (const condition of conditions) {

@@ -1,26 +1,28 @@
 'use strict';
 
-importScripts('../qr-text.js');
-
+// The engine (qr_engine.wasm, see PROVENANCE.md) also interprets ECI text, so this worker only moves bytes.
 let engine;
 function loadEngine() {
   if (!engine) {
     // The local build may replace the WASM without changing its URL.
-    engine = WebAssembly.instantiateStreaming(fetch('./target/wasm32-unknown-unknown/release/rust_qr_demo.wasm', { cache: 'no-store' }))
+    engine = WebAssembly.instantiateStreaming(fetch('./qr_engine.wasm', { cache: 'no-store' }))
       .then(result => {
         const exports = result.instance.exports;
-        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 6 || typeof exports.output_eci !== 'function' || typeof exports.segments_ptr !== 'function' || typeof exports.segments_len !== 'function') {
+        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 7 || ['output_eci', 'segments_ptr', 'segments_len', 'text_status', 'text_ptr', 'text_len', 'guessed_present', 'guessed_ptr', 'guessed_len'].some(name => typeof exports[name] !== 'function')) {
           throw new Error('Incompatible QR engine.');
         }
         return exports;
       })
       .catch(() => {
         engine = undefined;
-        throw new Error('QR engine unavailable. Build the demo and serve it over localhost.');
+        throw new Error('QR engine unavailable. Serve this directory over localhost and check that qr_engine.wasm is present.');
       });
   }
   return engine;
 }
+
+const TEXT_STATUS = ['complete', 'ambiguous', 'binary', 'unsupported_eci', 'invalid_text', 'unsupported_kanji'];
+const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 function readSegments(wasm) {
   const data = new Uint8Array(wasm.memory.buffer, wasm.segments_ptr(), wasm.segments_len());
@@ -77,7 +79,13 @@ self.onmessage = async event => {
       const encodedEci = wasm.output_eci();
       const reportedEci = encodedEci === 0 ? null : encodedEci - 1;
       const segments = readSegments(wasm);
-      const result = { version: 6, bytes, segments, reportedEci, ...interpretQrText(segments, bytes) };
+      const textStatus = TEXT_STATUS[wasm.text_status()];
+      const textAt = (ptr, len) => utf8.decode(new Uint8Array(wasm.memory.buffer, ptr, len));
+      const result = {
+        version: 7, bytes, segments, reportedEci, textStatus,
+        text: textStatus === 'complete' ? textAt(wasm.text_ptr(), wasm.text_len()) : null,
+        guessedText: wasm.guessed_present() ? textAt(wasm.guessed_ptr(), wasm.guessed_len()) : null,
+      };
       const buffers = [bytes.buffer, ...segments.filter(segment => segment.bytes).map(segment => segment.bytes.buffer)];
       self.postMessage({ id, status: 'decoded', result }, buffers);
     } else {

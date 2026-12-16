@@ -38,7 +38,7 @@ function sideBySide(a, b) {
 }
 
 async function main() {
-  const wasmPath = path.join(root, 'rust-demo/target/wasm32-unknown-unknown/release/rust_qr_demo.wasm');
+  const wasmPath = path.join(root, 'rust-demo/qr_engine.wasm');
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   const wasm = instance.exports;
   function decode(image) {

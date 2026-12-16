@@ -65,13 +65,13 @@ function independent(image) {
 }
 
 async function main() {
-  const wasmPath = path.join(root, 'rust-demo/target/wasm32-unknown-unknown/release/rust_qr_demo.wasm');
+  const wasmPath = path.join(root, 'rust-demo/qr_engine.wasm');
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
-  function worker(Decoder = TextDecoder) {
+  function worker() {
     let response;
     const self = { postMessage: message => { response = message; } };
     runQrWorker({
-      self, Uint8Array, TextDecoder: Decoder, fetch: () => Promise.resolve({}),
+      self, Uint8Array, TextDecoder, fetch: () => Promise.resolve({}),
       WebAssembly: { instantiateStreaming: () => Promise.resolve({ instance }) },
     });
     return async image => {
@@ -126,18 +126,7 @@ async function main() {
   assert.equal(mapping.text, '\uff5e');
   const windowsMapping = await scan(fixture(23, ['80818d9d9f']));
   assert.equal(windowsMapping.text, '\u20ac\u0081\u008d\u009d\u0178');
-  function LimitedDecoder(label, options) {
-    if (label === 'shift_jis') throw new RangeError('unsupported in test runtime');
-    return new TextDecoder(label, options);
-  }
-  const limited = worker(LimitedDecoder);
-  const unavailable = await limited(fixture(20, ['8abf']));
-  assert.equal(unavailable.textStatus, 'unsupported_eci');
-  assert.equal(Buffer.from(unavailable.segments[1].bytes).toString('hex'), '8abf');
-  const unavailableKanji = await limited(fixture(26, ['41'], suffix));
-  assert.equal(unavailableKanji.textStatus, 'unsupported_kanji');
-  assert.equal(unavailableKanji.text, null);
-  console.log('PASS: independent ECI byte fixtures, strict failures, split characters, Kanji, and unavailable decoders');
+  console.log('PASS: independent ECI byte fixtures, strict failures, split characters, and Kanji through the engine');
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -7,7 +7,7 @@ const runQrWorker = require('../run_qr_worker.js');
 // Adapts the current worker's ordered segment and text result.
 module.exports = async function createAdapter() {
   const root = path.resolve(__dirname, '../..');
-  const wasmPath = path.join(root, 'rust-demo/target/wasm32-unknown-unknown/release/rust_qr_demo.wasm');
+  const wasmPath = path.join(root, 'rust-demo/qr_engine.wasm');
   if (!fs.existsSync(wasmPath)) throw new Error('Build the Rust/WASM demo before testing the current adapter.');
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   let response;

@@ -1,6 +1,6 @@
 'use strict';
 
-const worker = new Worker('worker.js?v=contract-6');
+const worker = new Worker('worker.js?v=contract-7');
 const pending = new Map();
 let nextId = 0;
 let workerFailure = null;
@@ -20,7 +20,7 @@ worker.onmessage = event => {
   if (error) job.reject(new Error(error)); else job.resolve(result);
 };
 worker.onerror = () => {
-  workerFailure = new Error('QR engine could not start. Build the demo and serve it over localhost.');
+  workerFailure = new Error('QR engine could not start. Serve this directory over localhost and check that qr_engine.wasm is present.');
   for (const job of pending.values()) job.reject(workerFailure);
   pending.clear();
 };

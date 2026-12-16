@@ -8,7 +8,7 @@ const runQrWorker = require('./run_qr_worker.js');
 const qrcode = require('../vendor/qrcode-generator/qrcode.js');
 const jsQR = require('../vendor/jsqr/jsQR.js');
 
-const wasmPath = path.join(__dirname, '../rust-demo/target/wasm32-unknown-unknown/release/rust_qr_demo.wasm');
+const wasmPath = path.join(__dirname, '../rust-demo/qr_engine.wasm');
 if (!fs.existsSync(wasmPath)) throw new Error('Build the Rust demo before running this test.');
 
 function render(size, dark) {
@@ -25,7 +25,7 @@ function render(size, dark) {
 async function main() {
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   const wasm = instance.exports;
-  assert.equal(wasm.contract_version(), 6);
+  assert.equal(wasm.contract_version(), 7);
   function input(bytes) {
     const ptr = wasm.input_buffer(bytes.length);
     if (ptr) new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
@@ -97,7 +97,7 @@ async function main() {
   }
 
   const utf8 = await scan(qrWithSegments(qrcode, [['Hello 世界', 'UTF8']]));
-  assert.equal(utf8.version, 6);
+  assert.equal(utf8.version, 7);
   assert.equal(utf8.reportedEci, 26);
   assert.equal(utf8.text, 'Hello 世界');
   assert.equal(utf8.textStatus, 'complete');
