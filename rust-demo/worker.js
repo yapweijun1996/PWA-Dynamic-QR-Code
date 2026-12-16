@@ -8,7 +8,7 @@ function loadEngine() {
     engine = WebAssembly.instantiateStreaming(fetch('./qr_engine.wasm', { cache: 'no-store' }))
       .then(result => {
         const exports = result.instance.exports;
-        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 7 || ['output_eci', 'segments_ptr', 'segments_len', 'text_status', 'text_ptr', 'text_len', 'guessed_present', 'guessed_ptr', 'guessed_len'].some(name => typeof exports[name] !== 'function')) {
+        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 8 || ['output_eci', 'segments_ptr', 'segments_len', 'text_status', 'text_ptr', 'text_len', 'guessed_present', 'guessed_ptr', 'guessed_len'].some(name => typeof exports[name] !== 'function')) {
           throw new Error('Incompatible QR engine.');
         }
         return exports;
@@ -64,16 +64,8 @@ self.onmessage = async event => {
       const matrix = new Uint8Array(wasm.memory.buffer, wasm.output_ptr(), wasm.output_len()).slice();
       self.postMessage({ id, size, matrix }, [matrix.buffer]);
     } else if (operation === 'decode') {
-      let status = wasm.decode(width, height);
+      const status = wasm.decode(width, height);
       if (status === -1) throw new Error('Invalid camera frame.');
-      if (status === 0) {
-        // The engine reads dark-on-light symbols only; retry once with the image inverted
-        // so light-on-dark codes work as they did with jsQR's attemptBoth.
-        const inverted = new Uint8Array(wasm.memory.buffer, ptr, bytes.length);
-        for (let i = 0; i < inverted.length; i++) inverted[i] = 255 - bytes[i];
-        status = wasm.decode(width, height);
-        if (status === -1) throw new Error('Invalid camera frame.');
-      }
       if (status === 0) {
         self.postMessage({ id, status: 'no_decodable_symbol', result: null });
         return;
@@ -90,7 +82,7 @@ self.onmessage = async event => {
       const textStatus = TEXT_STATUS[wasm.text_status()];
       const textAt = (ptr, len) => utf8.decode(new Uint8Array(wasm.memory.buffer, ptr, len));
       const result = {
-        version: 7, bytes: payload, segments, reportedEci, textStatus,
+        version: 8, bytes: payload, segments, reportedEci, textStatus,
         text: textStatus === 'complete' ? textAt(wasm.text_ptr(), wasm.text_len()) : null,
         guessedText: wasm.guessed_present() ? textAt(wasm.guessed_ptr(), wasm.guessed_len()) : null,
       };

@@ -26,7 +26,7 @@ async function main() {
   let worker, nextFrame, stopped = 0, timestamp = 0;
   const statuses = [];
   class FakeWorker {
-    constructor(url) { assert.equal(url, 'worker.js?v=contract-7'); worker = this; }
+    constructor(url) { assert.equal(url, 'worker.js?v=contract-8'); worker = this; }
     postMessage({ id }) {
       const status = statuses.shift();
       assert.ok(status, 'test must provide a status for each frame');
