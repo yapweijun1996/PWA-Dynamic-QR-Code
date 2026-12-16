@@ -64,8 +64,16 @@ self.onmessage = async event => {
       const matrix = new Uint8Array(wasm.memory.buffer, wasm.output_ptr(), wasm.output_len()).slice();
       self.postMessage({ id, size, matrix }, [matrix.buffer]);
     } else if (operation === 'decode') {
-      const status = wasm.decode(width, height);
+      let status = wasm.decode(width, height);
       if (status === -1) throw new Error('Invalid camera frame.');
+      if (status === 0) {
+        // The engine reads dark-on-light symbols only; retry once with the image inverted
+        // so light-on-dark codes work as they did with jsQR's attemptBoth.
+        const inverted = new Uint8Array(wasm.memory.buffer, ptr, bytes.length);
+        for (let i = 0; i < inverted.length; i++) inverted[i] = 255 - bytes[i];
+        status = wasm.decode(width, height);
+        if (status === -1) throw new Error('Invalid camera frame.');
+      }
       if (status === 0) {
         self.postMessage({ id, status: 'no_decodable_symbol', result: null });
         return;
@@ -75,18 +83,18 @@ self.onmessage = async event => {
         return;
       }
       if (status !== 1) throw new Error('QR decoding failed.');
-      const bytes = new Uint8Array(wasm.memory.buffer, wasm.output_ptr(), wasm.output_len()).slice();
+      const payload = new Uint8Array(wasm.memory.buffer, wasm.output_ptr(), wasm.output_len()).slice();
       const encodedEci = wasm.output_eci();
       const reportedEci = encodedEci === 0 ? null : encodedEci - 1;
       const segments = readSegments(wasm);
       const textStatus = TEXT_STATUS[wasm.text_status()];
       const textAt = (ptr, len) => utf8.decode(new Uint8Array(wasm.memory.buffer, ptr, len));
       const result = {
-        version: 7, bytes, segments, reportedEci, textStatus,
+        version: 7, bytes: payload, segments, reportedEci, textStatus,
         text: textStatus === 'complete' ? textAt(wasm.text_ptr(), wasm.text_len()) : null,
         guessedText: wasm.guessed_present() ? textAt(wasm.guessed_ptr(), wasm.guessed_len()) : null,
       };
-      const buffers = [bytes.buffer, ...segments.filter(segment => segment.bytes).map(segment => segment.bytes.buffer)];
+      const buffers = [payload.buffer, ...segments.filter(segment => segment.bytes).map(segment => segment.bytes.buffer)];
       self.postMessage({ id, status: 'decoded', result }, buffers);
     } else {
       throw new Error('Unsupported operation.');
