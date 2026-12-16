@@ -20,6 +20,14 @@ The **QR mask pattern** control supports automatic mask selection (the default),
 
 The **Border animation** section offers 30 effects grouped into classic, beam, liquid, aurora, and gradient styles. The classic effects follow the selected QR color; advanced effects use their own color palettes. Borders run independently of the four-second refresh and can be disabled with the border switch. On sufficiently large desktop screens, the QR preview stays visible while scrolling through the settings. Effects stay outside the QR's four-module white quiet zone; when reduced motion is requested, the moving light is hidden and a subtle static outline remains. The border is a visual cue and does not control camera focus or add security.
 
+## Install and offline use (PWA)
+
+The three app pages can be installed to a home screen (`manifest.webmanifest`, standalone display, 192/512 and maskable PNG icons in `assets/icons/`). A project-scoped service worker (`sw.js`) precaches the app shell, so generating and scanning work without a connection after the first online visit; an uncached page shows `offline.html`. The service worker needs HTTPS or localhost.
+
+A new version never replaces the running one silently: the footer shows the version and a **Check updates** button, and an **Update now** button appears when a new version is waiting. To release, bump `APP_VERSION` in `version.js` (it names the cache and is the only place the version lives). If you add a file the app needs, add it to `PRECACHE` in `sw.js` and to the copy step in `.github/workflows/pages.yml`; `node tests/test_pwa.js` checks both. Regenerate the icons with `node tools/make-icons.js`.
+
+The viewport is locked at scale 1 (no pinch or double-tap zoom) like a native app. This fails WCAG 1.4.4 for low-vision users; controls are at least 44px high to compensate. Real iOS pinch behaviour is unverified here, as it was only checked in desktop Chrome.
+
 ## Scanning and camera focus
 
 The scanner requests a rear-facing camera when available. It checks the center guide first, then the full visible preview if the guide yields no code. Both the web scanner and the Rust demo exclude video areas cropped out of the preview. If the web scanner reads an expired or malformed dynamic code, it keeps scanning. The camera stops after a result is displayed or when the page is hidden. Focus uses the camera and browser defaults.
@@ -34,7 +42,7 @@ For a clearer camera image, display the QR at a useful size, use a dark foregrou
 
 ## Checks
 
-Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_mask_rotation.js`, `node tests/test_universal_qr.js`, `node tests/test_qr_dot_motion.js`, and `node tests/test_qr_scanner.js`. The bundled QR libraries retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`.
+Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_mask_rotation.js`, `node tests/test_universal_qr.js`, `node tests/test_qr_dot_motion.js`, and `node tests/test_qr_scanner.js`, and `node tests/test_pwa.js`. The bundled QR libraries retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`.
 
 ## Rust/WASM local demo
 

@@ -35,10 +35,11 @@ jobs:
           node tests/test_qr_dot_motion.js
           node tests/test_qr_scanner.js
           node tests/test_rust_qr_single_byte_tables.js
+          node tests/test_pwa.js
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html universal-qr.html qr-scanner.html qr-generator.js universal-qr.js qr-camera.js qr-text.js qr-scanner.js styles.css _site/
+          cp index.html universal-qr.html qr-scanner.html qr-generator.js universal-qr.js qr-camera.js qr-text.js qr-scanner.js styles.css manifest.webmanifest sw.js version.js pwa.js offline.html _site/
           cp -R assets vendor _site/
           mkdir -p _site/vendor/unicode
           cp rust-demo/vendor/unicode/LICENSE _site/vendor/unicode/

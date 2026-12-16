@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#f5f7f2">
   <title>Universal QR Generator</title>
-  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -50,8 +50,10 @@
       </section>
     </div>
     <footer class="site-footer"><span>PRIVATE BY DESIGN <span aria-hidden="true">✳</span></span><a href="qr-scanner.html">Open web scanner <span aria-hidden="true">↗</span></a></footer>
+    <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status">Version</span><button type="button" class="pwa-link" data-pwa-check>Check updates</button><button type="button" class="pwa-link pwa-update" data-pwa-update hidden>Update now</button></div>
   </main>
   <script src="vendor/qrcode-generator/qrcode.js"></script>
   <script src="universal-qr.js"></script>
+<script src="version.js"></script><script src="pwa.js"></script>
 </body>
 </html>
