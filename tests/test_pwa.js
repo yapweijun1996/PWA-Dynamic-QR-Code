@@ -50,3 +50,12 @@ for (const file of precache.filter(p => p !== './')) {
   assert.ok(copied, `${file} is copied by pages.yml`);
 }
 console.log('PWA checks passed');
+
+// A page that loads qr-encoder.js must load the shared engine scripts it uses first (a missing one fails only in the browser).
+for (const page of ['index.html', 'universal-qr.html']) {
+  const html = read(page);
+  const position = name => html.indexOf(`<script src="${name}"></script>`);
+  for (const dependency of ['rust-demo/engine-loader.js', 'rust-demo/payload-request.js', 'rust-demo/dot-plan.js']) {
+    assert.ok(position(dependency) >= 0 && position(dependency) < position('qr-encoder.js'), `${page}: ${dependency} before qr-encoder.js`);
+  }
+}

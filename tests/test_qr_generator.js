@@ -8,7 +8,7 @@ const jsQR = require('../vendor/jsqr/jsQR.js');
 const source = fs.readFileSync(path.resolve(__dirname, '../qr-generator.js'), 'utf8');
 const sandbox = { QrEncoder };
 vm.createContext(sandbox);
-vm.runInContext(source.slice(source.indexOf('function createDynamicPayload('), source.indexOf('function reservedModule(')), sandbox);
+vm.runInContext(source.slice(source.indexOf('function createDynamicPayload('), source.indexOf('function captureMatrix(')), sandbox);
 assert.match(sandbox.createDynamicPayload(0, Buffer.from('f')), /^Q1:MY:/, 'RFC 4648 base32 without padding');
 assert.match(sandbox.createDynamicPayload(0, Buffer.from('foobar')), /^Q1:MZXW6YTBOI:/);
 const now = 1796889600000;

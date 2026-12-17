@@ -5,8 +5,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.resolve(__dirname, '../qr-generator.js'), 'utf8');
-const functions = source.slice(source.indexOf('function reservedModule('), source.indexOf('function drawQr('));
-const sandbox = { Uint8Array };
+const functions = source.slice(source.indexOf('function planDotTransition('), source.indexOf('function drawQr('));
+// The plan itself is made by the engine; the page only forwards to it.
+const sandbox = { Uint8Array, QrEncoder: require('./load_qr_encoder.js') };
 vm.createContext(sandbox);
 vm.runInContext(functions, sandbox);
 

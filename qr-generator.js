@@ -53,13 +53,6 @@ function makeQr(value, mask) {
   return qr;
 }
 
-function reservedModule(x, y, n) {
-  const finder = (x < 7 && y < 7) || (x >= n - 7 && y < 7) || (x < 7 && y >= n - 7);
-  const timing = x === 6 || y === 6;
-  const alignment = x >= n - 9 && x <= n - 5 && y >= n - 9 && y <= n - 5;
-  return finder || timing || alignment;
-}
-
 function captureMatrix(qr) {
   const n = qr.getModuleCount();
   const cells = new Uint8Array(n * n);
@@ -67,28 +60,9 @@ function captureMatrix(qr) {
   return { n, cells };
 }
 
+// Which dark modules stay, move or fade between two matrices; the engine plans it (rust-demo/dot-plan.js).
 function planDotTransition(from, to) {
-  if (!from || !to || from.n !== to.n) return null;
-  const n = to.n, stationary = [], removed = [], added = [], moving = [];
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    if (reservedModule(x, y, n)) continue;
-    const before = from.cells[y * n + x], after = to.cells[y * n + x];
-    if (before && after) stationary.push({ x, y });
-    else if (before) removed.push({ x, y });
-    else if (after) added.push({ x, y });
-  }
-  const fromOnly = removed.slice(), toOnly = added.slice();
-  while (removed.length && added.length) {
-    const start = removed.pop();
-    let nearest = 0, best = Infinity;
-    for (let i = 0; i < added.length; i++) {
-      const dx = start.x - added[i].x, dy = start.y - added[i].y;
-      const distance = dx * dx + dy * dy;
-      if (distance < best) { best = distance; nearest = i; }
-    }
-    moving.push({ start, end: added.splice(nearest, 1)[0] });
-  }
-  return { n, stationary, moving, removed, added, fromOnly, toOnly, matrix: to };
+  return QrEncoder.planDotTransition(from, to);
 }
 
 function dotPhase(motion, point, n) {

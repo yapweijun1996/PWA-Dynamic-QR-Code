@@ -76,7 +76,21 @@ const QrEncoder = (() => {
     return payloadResult(engine.dynamic_payload(Number(now)));
   }
 
-  return { load, make, use, buildPayload, createDynamicPayload };
+  // ---- dot transition plan (contract 11): the engine plans it from the request of the shared dot-plan.js ----
+  const { dotPlanRequest, dotPlanResult } = typeof QrDotPlan !== 'undefined' ? QrDotPlan : require('./rust-demo/dot-plan.js');
+
+  // Which dark modules of matrix `from` stay, move or fade on the way to `to` ({ n, cells }); null when there is
+  // nothing to animate (a matrix is missing or the sizes differ).
+  function planDotTransition(from, to) {
+    const request = dotPlanRequest(from, to);
+    if (!request) return null;
+    if (!engine) throw new Error('QR engine is still loading.');
+    put(request);
+    if (engine.plan_dots() !== 1) throw new RangeError('Invalid QR matrix.');
+    return dotPlanResult(new Uint8Array(engine.memory.buffer, engine.plan_ptr(), engine.plan_len()).slice(), to);
+  }
+
+  return { load, make, use, buildPayload, createDynamicPayload, planDotTransition };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = QrEncoder;

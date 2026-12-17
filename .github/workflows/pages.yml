@@ -42,7 +42,7 @@ jobs:
           cp -R assets vendor _site/
           rm -rf _site/vendor/jsqr _site/vendor/qrcode-generator
           mkdir -p _site/rust-demo
-          cp rust-demo/engine-loader.js rust-demo/payload-request.js rust-demo/worker.js rust-demo/qr_engine.wasm _site/rust-demo/
+          cp rust-demo/engine-loader.js rust-demo/payload-request.js rust-demo/dot-plan.js rust-demo/worker.js rust-demo/qr_engine.wasm _site/rust-demo/
           mkdir -p _site/vendor/unicode
           cp rust-demo/vendor/unicode/LICENSE _site/vendor/unicode/
       - name: Configure GitHub Pages

@@ -4,13 +4,14 @@
 // generator pages (script tag) share this file, so the contract number and the required exports
 // live in one place. See PROVENANCE.md for the module itself.
 const QrEngineLoader = (() => {
-  const CONTRACT_VERSION = 10;
+  const CONTRACT_VERSION = 11;
   const REQUIRED = [
     'input_buffer', 'output_ptr', 'output_len',
     'generate', 'generate_with', 'output_mask', 'output_version',
     'decode', 'output_eci', 'segments_ptr', 'segments_len',
     'text_status', 'text_ptr', 'text_len', 'guessed_present', 'guessed_ptr', 'guessed_len',
     'build_payload', 'payload_ptr', 'payload_len', 'dynamic_payload', 'classify_dynamic',
+    'plan_dots', 'plan_ptr', 'plan_len',
   ];
 
   function check(exports) {
