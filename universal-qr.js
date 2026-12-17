@@ -160,15 +160,13 @@ function buildUniversalPayload(type, fields) {
   }
 }
 
-function makeUniversalQr(factory, value, level, mask) {
+function makeUniversalQr(encoder, value, level, mask) {
   if (!['L', 'M', 'Q', 'H'].includes(level)) throw new Error('Choose an error correction level.');
   const bytes = new TextEncoder().encode(value);
   if (new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes) !== value) throw new Error('Text contains an invalid Unicode character.');
   if (bytes.length > 600) throw new Error('Content is too long. Shorten it and try again.');
-  const qr = factory(0, level);
-  const encoding = /^[0-9]+$/.test(value) ? 'Numeric' : /^[0-9A-Z $%*+\-./:]+$/.test(value) ? 'Alphanumeric' : /[^\x00-\x7F]/.test(value) ? 'UTF8' : 'Byte';
-  qr.addData(value, encoding);
-  qr.make(mask);
+  // The engine picks numeric, alphanumeric, plain byte or UTF-8 (ECI 26) segments from the content.
+  const qr = encoder.make({ text: value, ecc: level, mask });
   if (qr.getModuleCount() > 77) throw new Error('Content is too long for a comfortably scannable QR. Shorten it or lower error correction.');
   return qr;
 }
@@ -224,7 +222,7 @@ if (typeof document !== 'undefined') {
   }
 
   function renderValue(value, level, mask) {
-    const qr = makeUniversalQr(qrcode, value, level, mask);
+    const qr = makeUniversalQr(QrEncoder, value, level, mask);
     const n = qr.getModuleCount(), scale = 8, quiet = 4;
     canvas.width = canvas.height = (n + quiet * 2) * scale;
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -266,10 +264,11 @@ if (typeof document !== 'undefined') {
     try { renderValue(current.value, current.level, selectedMask()); scheduleRotation(); }
     catch (_) { clearResult('Could not update the QR. Please generate it again.'); }
   });
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     clearResult('');
     try {
+      await QrEncoder.load();
       const fields = Object.fromEntries(new FormData(form).entries());
       const value = buildUniversalPayload(typeSelect.value, fields);
       renderValue(value, levelSelect.value, selectedMask());

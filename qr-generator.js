@@ -62,7 +62,8 @@ function createDynamicPayload(now, bytes) {
 }
 
 function makeQr(value, mask) {
-  const qr = qrcode(0, 'H'); qr.addData(value, 'Alphanumeric'); qr.make(mask);
+  // Version 5 at level H: the dot transitions below assume its 37 modules and single alignment pattern.
+  const qr = QrEncoder.make({ text: value, ecc: 'H', mask, minVersion: 5, maxVersion: 5 });
   if (qr.getModuleCount() !== 37) throw new Error('Unsupported QR size');
   return qr;
 }
@@ -628,4 +629,4 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 loadSampleLogo();
-nextCode();
+QrEncoder.load().then(nextCode, () => clearQr('QR unavailable. Use a supported browser and try HTTPS or localhost.', true));

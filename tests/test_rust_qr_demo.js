@@ -25,7 +25,7 @@ function render(size, dark) {
 async function main() {
   const { instance } = await WebAssembly.instantiate(fs.readFileSync(wasmPath));
   const wasm = instance.exports;
-  assert.equal(wasm.contract_version(), 8);
+  assert.equal(wasm.contract_version(), 9);
   function input(bytes) {
     const ptr = wasm.input_buffer(bytes.length);
     if (ptr) new Uint8Array(wasm.memory.buffer, ptr, bytes.length).set(bytes);
@@ -97,7 +97,7 @@ async function main() {
   }
 
   const utf8 = await scan(qrWithSegments(qrcode, [['Hello 世界', 'UTF8']]));
-  assert.equal(utf8.version, 8);
+  assert.equal(utf8.version, 9);
   assert.equal(utf8.reportedEci, 26);
   assert.equal(utf8.text, 'Hello 世界');
   assert.equal(utf8.textStatus, 'complete');

@@ -8,8 +8,9 @@ function worker(instantiateStreaming) {
   const self = { postMessage: message => messages.push(message) };
   const memory = new WebAssembly.Memory({ initial: 1 });
   new Uint8Array(memory.buffer)[8] = 1;
-  const exports = { memory, contract_version: () => 8, input_buffer: () => 1, generate: () => 1, output_ptr: () => 8, output_len: () => 1, output_eci: () => 0, segments_ptr: () => 0, segments_len: () => 0,
-    text_status: () => 0, text_ptr: () => 0, text_len: () => 0, guessed_present: () => 0, guessed_ptr: () => 0, guessed_len: () => 0 };
+  const exports = { memory, contract_version: () => 9, input_buffer: () => 1, generate: () => 1, output_ptr: () => 8, output_len: () => 1, output_eci: () => 0, segments_ptr: () => 0, segments_len: () => 0,
+    text_status: () => 0, text_ptr: () => 0, text_len: () => 0, guessed_present: () => 0, guessed_ptr: () => 0, guessed_len: () => 0,
+    generate_with: () => 1, output_mask: () => 0, output_version: () => 1, decode: () => 0 };
   let fetches = 0;
   runQrWorker({
     self, Uint8Array, TextDecoder,

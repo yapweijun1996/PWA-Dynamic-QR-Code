@@ -1,22 +1,15 @@
 'use strict';
 
 // The engine (qr_engine.wasm, see PROVENANCE.md) also interprets ECI text, so this worker only moves bytes.
+importScripts('engine-loader.js');
+
 let engine;
 function loadEngine() {
   if (!engine) {
-    // The local build may replace the WASM without changing its URL.
-    engine = WebAssembly.instantiateStreaming(fetch('./qr_engine.wasm', { cache: 'no-store' }))
-      .then(result => {
-        const exports = result.instance.exports;
-        if (typeof exports.contract_version !== 'function' || exports.contract_version() !== 8 || ['output_eci', 'segments_ptr', 'segments_len', 'text_status', 'text_ptr', 'text_len', 'guessed_present', 'guessed_ptr', 'guessed_len'].some(name => typeof exports[name] !== 'function')) {
-          throw new Error('Incompatible QR engine.');
-        }
-        return exports;
-      })
-      .catch(() => {
-        engine = undefined;
-        throw new Error('QR engine unavailable. Serve this directory over localhost and check that qr_engine.wasm is present.');
-      });
+    engine = QrEngineLoader.load('./qr_engine.wasm').catch(() => {
+      engine = undefined;
+      throw new Error('QR engine unavailable. Serve this directory over localhost and check that qr_engine.wasm is present.');
+    });
   }
   return engine;
 }
@@ -82,7 +75,7 @@ self.onmessage = async event => {
       const textStatus = TEXT_STATUS[wasm.text_status()];
       const textAt = (ptr, len) => utf8.decode(new Uint8Array(wasm.memory.buffer, ptr, len));
       const result = {
-        version: 8, bytes: payload, segments, reportedEci, textStatus,
+        version: QrEngineLoader.CONTRACT_VERSION, bytes: payload, segments, reportedEci, textStatus,
         text: textStatus === 'complete' ? textAt(wasm.text_ptr(), wasm.text_len()) : null,
         guessedText: wasm.guessed_present() ? textAt(wasm.guessed_ptr(), wasm.guessed_len()) : null,
       };

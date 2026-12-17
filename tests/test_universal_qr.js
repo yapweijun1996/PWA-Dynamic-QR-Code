@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { buildUniversalPayload: build, makeUniversalQr } = require('../universal-qr.js');
 const qrcode = require('../vendor/qrcode-generator/qrcode.js');
+const QrEncoder = require('./load_qr_encoder.js');
 const jsQR = require('../vendor/jsqr/jsQR.js');
 
 assert.equal(build('url', { url: 'example.com/a?x=1' }), 'https://example.com/a?x=1');
@@ -54,7 +55,7 @@ function decode(qr) {
 }
 for (const value of ['https://example.com/你好', 'Hello 世界 👋', '0012345', card, event, 'WIFI:T:WPA;S:Office;P:pass;;']) {
   for (const mask of [undefined, 0, 7]) {
-    const qr = makeUniversalQr(qrcode, value, 'M', mask);
+    const qr = makeUniversalQr(QrEncoder, value, 'M', mask);
     const decoded = decode(qr);
     assert.ok(decoded, 'QR must decode');
     assert.equal(decoded.data, value, 'QR must retain its exact content');
@@ -63,17 +64,28 @@ for (const value of ['https://example.com/你好', 'Hello 世界 👋', '0012345
 }
 for (const level of ['L', 'M', 'Q', 'H']) for (const length of [1, 6, 7, 14, 30]) {
   const value = '林'.repeat(length);
-  const decoded = decode(makeUniversalQr(qrcode, value, level));
+  const decoded = decode(makeUniversalQr(QrEncoder, value, level));
   assert.ok(decoded && decoded.data === value, `UTF-8 capacity calculation failed at ${level}/${length}`);
 }
 for (let mask = 0; mask < 8; mask++) {
   const value = 'Hello 世界 👋';
-  const qr = makeUniversalQr(qrcode, value, 'M', mask);
+  const qr = makeUniversalQr(QrEncoder, value, 'M', mask);
   const decoded = decode(qr);
   assert.equal(qr.getMaskPattern(), mask);
   assert.ok(decoded && decoded.data === value, `universal QR must decode with mask ${mask}`);
 }
-assert.throws(() => makeUniversalQr(qrcode, 'x'.repeat(601), 'M'), /too long/i);
-assert.throws(() => makeUniversalQr(qrcode, '\uD800', 'M'), /Unicode/i);
-assert.throws(() => makeUniversalQr(qrcode, 'test', 'invalid'), /correction/i);
+assert.throws(() => makeUniversalQr(QrEncoder, 'x'.repeat(601), 'M'), /too long/i);
+assert.throws(() => makeUniversalQr(QrEncoder, '\uD800', 'M'), /Unicode/i);
+assert.throws(() => makeUniversalQr(QrEncoder, 'test', 'invalid'), /correction/i);
+// The engine and qrcode-generator choose the same version and modules for the same content.
+for (const [value, mode] of [['0012345', 'Numeric'], ['HELLO WORLD', 'Alphanumeric'], ['plain ascii, text', 'Byte'], ['Hello 世界 👋', 'UTF8']]) {
+  for (const level of ['L', 'M', 'Q', 'H']) {
+    const made = makeUniversalQr(QrEncoder, value, level, 2);
+    const reference = qrcode(0, level); reference.addData(value, mode); reference.make(2);
+    assert.equal(made.getModuleCount(), reference.getModuleCount(), `${value} ${level} size`);
+    for (let y = 0; y < made.getModuleCount(); y++) for (let x = 0; x < made.getModuleCount(); x++) {
+      assert.equal(made.isDark(y, x), reference.isDark(y, x), `${value} ${level} module ${x},${y}`);
+    }
+  }
+}
 console.log('PASS: universal formats, escaping, validation, Unicode, and QR decoding');
