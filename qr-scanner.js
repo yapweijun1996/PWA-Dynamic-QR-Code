@@ -1,27 +1,27 @@
 'use strict';
 
-// The expiration is self-reported and is not an authentication mechanism.
-function classifyDynamicQr(value, now) {
-  if (!value.startsWith('Q1:')) return 'other';
-  const match = /^Q1:[A-Z2-7]{52}:([0-9A-Z]{1,9})$/.exec(value);
-  if (!match) return 'invalid';
-  const expires = parseInt(match[1], 36);
-  if (!Number.isSafeInteger(expires) || expires <= 0) return 'invalid';
-  return expires <= now ? 'expired' : 'valid';
-}
-
 // Decoding runs in the shared QR engine worker (see rust-demo/PROVENANCE.md).
 const worker = new Worker('rust-demo/worker.js');
 const pending = new Map();
 let nextRequest = 0;
 let workerFailure = null;
-function decodeInWorker(gray, width, height) {
+function callWorker(message, transfer) {
   if (workerFailure) return Promise.reject(workerFailure);
   const id = ++nextRequest;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    worker.postMessage({ id, operation: 'decode', bytes: gray, width, height }, [gray.buffer]);
+    worker.postMessage({ id, ...message }, transfer);
   });
+}
+function decodeInWorker(gray, width, height) {
+  return callWorker({ operation: 'decode', bytes: gray, width, height }, [gray.buffer]);
+}
+// 'other' (not a dynamic code), 'invalid', 'expired' or 'valid'. The engine decides; the expiration
+// is self-reported and is not an authentication mechanism.
+async function classifyDynamicQr(value, now) {
+  if (!value) return 'other';
+  const bytes = new TextEncoder().encode(value);
+  return (await callWorker({ operation: 'classify', bytes, now }, [bytes.buffer])).status;
 }
 worker.onmessage = event => {
   const { id, error, ...reply } = event.data;
@@ -123,7 +123,8 @@ async function scanFrame(timestamp) {
       if (current !== generation) return;
       if (read && read.status === 'decoded') {
         const { text, display, message } = scanResult(read.result);
-        const result = text === null ? 'other' : classifyDynamicQr(text, Date.now());
+        const result = text === null ? 'other' : await classifyDynamicQr(text, Date.now());
+        if (current !== generation) return;
         if (result === 'valid' || result === 'other') {
           stopCamera();
           resultValue.textContent = text ?? display;

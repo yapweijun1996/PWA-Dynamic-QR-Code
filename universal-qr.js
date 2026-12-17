@@ -16,150 +16,6 @@ const UNIVERSAL_TYPES = {
   event: { label: 'Calendar event', fields: [{ name: 'title', label: 'Event title', required: true }, { name: 'start', label: 'Start (your local time)', type: 'datetime-local', required: true }, { name: 'end', label: 'End (your local time)', type: 'datetime-local', required: true }, { name: 'location', label: 'Location' }] },
 };
 
-function requireValue(value, name) {
-  if (typeof value !== 'string' || !value.trim()) throw new Error(`${name} is required.`);
-  return value.trim();
-}
-
-function phoneNumber(value) {
-  const phone = requireValue(value, 'Phone number').replace(/[\s().-]/g, '');
-  if (!/^\+?[0-9]{3,20}$/.test(phone)) throw new Error('Enter a valid phone number using digits and an optional leading +.');
-  return phone;
-}
-
-function emailAddress(value) {
-  const email = requireValue(value, 'Email address');
-  if (!/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email)) throw new Error('Enter a valid email address.');
-  return email;
-}
-
-function escapeWifi(value) {
-  const escaped = value.replace(/[\\;,":]/g, '\\$&');
-  return /^(?:[0-9a-fA-F]{2})+$/.test(value) ? `"${escaped}"` : escaped;
-}
-
-function escapeVcard(value) {
-  return value.replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/[;,]/g, '\\$&');
-}
-
-function foldVcardLine(line) {
-  const encoder = new TextEncoder();
-  let result = '', length = 0;
-  for (const char of line) {
-    const bytes = encoder.encode(char).length;
-    if (length + bytes > 75) { result += '\r\n '; length = 1; }
-    result += char;
-    length += bytes;
-  }
-  return result;
-}
-
-function localEventDate(value, label) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(requireValue(value, label));
-  if (!match) throw new Error(`Enter a valid ${label.toLowerCase()}.`);
-  const [, year, month, day, hour, minute] = match.map(Number);
-  const date = new Date(year, month - 1, day, hour, minute);
-  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day || date.getHours() !== hour || date.getMinutes() !== minute) throw new Error(`Enter a valid ${label.toLowerCase()} in your local time zone.`);
-  return date;
-}
-
-function eventTimestamp(date) {
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-}
-
-function buildUniversalPayload(type, fields) {
-  for (const value of Object.values(fields)) {
-    if (typeof value === 'string' && new TextEncoder().encode(value).length > 600) throw new Error('Content is too long. Shorten it and try again.');
-  }
-  const get = name => typeof fields[name] === 'string' ? fields[name] : '';
-  switch (type) {
-    case 'url': {
-      const raw = requireValue(get('url'), 'Website URL');
-      let url;
-      try { url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`); }
-      catch (_) { throw new Error('Enter a valid website URL.'); }
-      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Use an HTTP or HTTPS website URL.');
-      return url.href;
-    }
-    case 'text':
-      if (!get('text')) throw new Error('Text is required.');
-      return get('text');
-    case 'number': {
-      const number = requireValue(get('number'), 'Number');
-      if (!/^[0-9]+$/.test(number)) throw new Error('Use digits 0–9 only.');
-      return number;
-    }
-    case 'json': {
-      const json = requireValue(get('json'), 'JSON');
-      try { JSON.parse(json); } catch (_) { throw new Error('Enter valid JSON.'); }
-      return get('json');
-    }
-    case 'xml': {
-      const xml = requireValue(get('xml'), 'XML');
-      if (/<!DOCTYPE/i.test(xml)) throw new Error('XML document type declarations are not supported.');
-      if (typeof DOMParser === 'undefined') throw new Error('XML validation is unavailable in this browser.');
-      const parsed = new DOMParser().parseFromString(xml, 'application/xml');
-      const errors = parsed.getElementsByTagName('parsererror');
-      if (Array.from(errors).some(node => ['http://www.w3.org/1999/xhtml', 'http://www.mozilla.org/newlayout/xml/parsererror.xml'].includes(node.namespaceURI))) throw new Error('Enter valid XML.');
-      return get('xml');
-    }
-    case 'email': {
-      const email = emailAddress(get('email'));
-      const at = email.lastIndexOf('@');
-      const params = [];
-      if (get('subject')) params.push(`subject=${encodeURIComponent(get('subject'))}`);
-      if (get('message')) params.push(`body=${encodeURIComponent(get('message'))}`);
-      return `mailto:${encodeURIComponent(email.slice(0, at))}@${encodeURIComponent(email.slice(at + 1))}${params.length ? '?' + params.join('&') : ''}`;
-    }
-    case 'phone': return `tel:${phoneNumber(get('phone'))}`;
-    case 'sms': return `sms:${phoneNumber(get('phone'))}${get('message') ? '?body=' + encodeURIComponent(get('message')) : ''}`;
-    case 'whatsapp': {
-      const phone = phoneNumber(get('phone')).replace(/^\+/, '');
-      if (!/^[1-9][0-9]{4,14}$/.test(phone)) throw new Error('Use a country code and a valid WhatsApp number.');
-      return `https://wa.me/${phone}${get('message') ? '?text=' + encodeURIComponent(get('message')) : ''}`;
-    }
-    case 'wifi': {
-      const ssid = get('ssid');
-      if (!ssid) throw new Error('Network name is required.');
-      const security = get('security');
-      if (!['WPA', 'WEP', 'nopass'].includes(security)) throw new Error('Choose a supported Wi-Fi security type.');
-      const password = get('password');
-      if (security !== 'nopass' && !password) throw new Error('Wi-Fi password is required for this security type.');
-      return `WIFI:T:${security};S:${escapeWifi(ssid)};${security === 'nopass' ? '' : 'P:' + escapeWifi(password) + ';'}${fields.hidden ? 'H:true;' : ''};`;
-    }
-    case 'vcard': {
-      const name = requireValue(get('name'), 'Full name');
-      const lines = ['BEGIN:VCARD', 'VERSION:3.0', 'N:;;;;', `FN:${escapeVcard(name)}`];
-      if (get('company').trim()) lines.push(`ORG:${escapeVcard(get('company').trim())}`);
-      if (get('phone').trim()) lines.push(`TEL:${phoneNumber(get('phone'))}`);
-      if (get('email').trim()) lines.push(`EMAIL:${escapeVcard(emailAddress(get('email')))}`);
-      if (get('address').trim()) lines.push(`ADR:;;${escapeVcard(get('address').trim())};;;;`);
-      lines.push('END:VCARD');
-      return lines.map(foldVcardLine).join('\r\n');
-    }
-    case 'location': {
-      const latitude = requireValue(get('latitude'), 'Latitude'), longitude = requireValue(get('longitude'), 'Longitude');
-      if (![latitude, longitude].every(value => /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(value))) throw new Error('Enter decimal latitude and longitude.');
-      const lat = Number(latitude), lon = Number(longitude);
-      if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) throw new Error('Enter valid latitude and longitude.');
-      return `geo:${lat},${lon}`;
-    }
-    case 'event': {
-      const title = requireValue(get('title'), 'Event title');
-      const start = localEventDate(get('start'), 'Start time'), end = localEventDate(get('end'), 'End time');
-      if (end <= start) throw new Error('End time must be after start time.');
-      const id = new Uint8Array(16);
-      crypto.getRandomValues(id);
-      const uid = Array.from(id, byte => byte.toString(16).padStart(2, '0')).join('');
-      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//QR Studio//Universal QR//EN', 'BEGIN:VEVENT', `UID:${uid}@qr-studio.invalid`, `DTSTAMP:${eventTimestamp(new Date())}`, `DTSTART:${eventTimestamp(start)}`, `DTEND:${eventTimestamp(end)}`, `SUMMARY:${escapeVcard(title)}`];
-      if (get('location').trim()) lines.push(`LOCATION:${escapeVcard(get('location').trim())}`);
-      lines.push('END:VEVENT', 'END:VCALENDAR');
-      return lines.map(foldVcardLine).join('\r\n');
-    }
-    default: throw new Error('Choose a supported QR type.');
-  }
-}
-
 function makeUniversalQr(encoder, value, level, mask) {
   if (!['L', 'M', 'Q', 'H'].includes(level)) throw new Error('Choose an error correction level.');
   const bytes = new TextEncoder().encode(value);
@@ -171,7 +27,7 @@ function makeUniversalQr(encoder, value, level, mask) {
   return qr;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { UNIVERSAL_TYPES, buildUniversalPayload, makeUniversalQr };
+if (typeof module !== 'undefined' && module.exports) module.exports = { UNIVERSAL_TYPES, makeUniversalQr };
 
 if (typeof document !== 'undefined') {
   const form = document.getElementById('universal-form');
@@ -270,7 +126,7 @@ if (typeof document !== 'undefined') {
     try {
       await QrEncoder.load();
       const fields = Object.fromEntries(new FormData(form).entries());
-      const value = buildUniversalPayload(typeSelect.value, fields);
+      const value = QrEncoder.buildPayload(typeSelect.value, fields);
       renderValue(value, levelSelect.value, selectedMask());
       current = { value, level: levelSelect.value };
       message.textContent = 'QR ready to scan.';

@@ -14,6 +14,7 @@ function loadEngine() {
   return engine;
 }
 
+const DYNAMIC_STATUS = ['other', 'invalid', 'expired', 'valid'];
 const TEXT_STATUS = ['complete', 'ambiguous', 'binary', 'unsupported_eci', 'invalid_text', 'unsupported_kanji'];
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
@@ -44,7 +45,7 @@ function readSegments(wasm) {
 }
 
 self.onmessage = async event => {
-  const { id, operation, bytes, width, height } = event.data;
+  const { id, operation, bytes, width, height, now } = event.data;
   try {
     const wasm = await loadEngine();
     if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length > 640 * 640) throw new Error('Invalid input size.');
@@ -81,6 +82,10 @@ self.onmessage = async event => {
       };
       const buffers = [payload.buffer, ...segments.filter(segment => segment.bytes).map(segment => segment.bytes.buffer)];
       self.postMessage({ id, status: 'decoded', result }, buffers);
+    } else if (operation === 'classify') {
+      // The decoded text is in the input buffer; the page asks here because only this worker holds the engine.
+      const status = DYNAMIC_STATUS[wasm.classify_dynamic(Number(now))];
+      self.postMessage({ id, status });
     } else {
       throw new Error('Unsupported operation.');
     }

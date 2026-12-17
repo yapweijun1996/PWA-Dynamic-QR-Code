@@ -8,9 +8,10 @@ function worker(instantiateStreaming) {
   const self = { postMessage: message => messages.push(message) };
   const memory = new WebAssembly.Memory({ initial: 1 });
   new Uint8Array(memory.buffer)[8] = 1;
-  const exports = { memory, contract_version: () => 9, input_buffer: () => 1, generate: () => 1, output_ptr: () => 8, output_len: () => 1, output_eci: () => 0, segments_ptr: () => 0, segments_len: () => 0,
+  const exports = { memory, contract_version: () => 10, input_buffer: () => 1, generate: () => 1, output_ptr: () => 8, output_len: () => 1, output_eci: () => 0, segments_ptr: () => 0, segments_len: () => 0,
     text_status: () => 0, text_ptr: () => 0, text_len: () => 0, guessed_present: () => 0, guessed_ptr: () => 0, guessed_len: () => 0,
-    generate_with: () => 1, output_mask: () => 0, output_version: () => 1, decode: () => 0 };
+    generate_with: () => 1, output_mask: () => 0, output_version: () => 1, decode: () => 0,
+    build_payload: () => 1, payload_ptr: () => 0, payload_len: () => 0, dynamic_payload: () => 1, classify_dynamic: () => 3 };
   let fetches = 0;
   runQrWorker({
     self, Uint8Array, TextDecoder,
@@ -32,6 +33,10 @@ async function main() {
   await Promise.all([first, second]);
   assert.deepEqual(concurrent.messages.map(message => message.id), [1, 2]);
   assert.ok(concurrent.messages.every(message => message.size === 1 && message.matrix[0] === 1));
+
+  const classified = worker((_, exports) => Promise.resolve({ instance: { exports } }));
+  await classified.self.onmessage({ data: { id: 9, operation: 'classify', bytes: new Uint8Array([81]), now: 5 } });
+  assert.equal(JSON.stringify(classified.messages), '[{"id":9,"status":"valid"}]', 'the worker reports the engine classification by name');
 
   let attempts = 0;
   const retry = worker((_, exports) => ++attempts === 1

@@ -1,8 +1,10 @@
 const assert = require('node:assert/strict');
-const { buildUniversalPayload: build, makeUniversalQr } = require('../universal-qr.js');
+const { makeUniversalQr } = require('../universal-qr.js');
 const qrcode = require('../vendor/qrcode-generator/qrcode.js');
 const QrEncoder = require('./load_qr_encoder.js');
 const jsQR = require('../vendor/jsqr/jsQR.js');
+// The content formats are built by the shared engine; the expectations below are unchanged from the JavaScript version.
+const build = (type, fields) => QrEncoder.buildPayload(type, fields);
 
 assert.equal(build('url', { url: 'example.com/a?x=1' }), 'https://example.com/a?x=1');
 assert.throws(() => build('url', { url: 'javascript:alert(1)' }));

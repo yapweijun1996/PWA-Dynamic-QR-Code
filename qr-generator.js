@@ -41,24 +41,9 @@ let validUntil = 0;
 let transitionFrame = null;
 let transitionVersion = 0;
 
-function encodeBase32(bytes) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  let buffer = 0, bits = 0, output = '';
-  for (const byte of bytes) {
-    buffer = (buffer << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      bits -= 5;
-      output += alphabet[(buffer >> bits) & 31];
-      buffer &= (1 << bits) - 1;
-    }
-  }
-  if (bits) output += alphabet[(buffer << (5 - bits)) & 31];
-  return output;
-}
-
+// The engine builds the text (Q1:<base32 of the random bytes>:<expiry in base 36>); it is valid for four seconds.
 function createDynamicPayload(now, bytes) {
-  return `Q1:${encodeBase32(bytes)}:${(now + 4000).toString(36).toUpperCase()}`;
+  return QrEncoder.createDynamicPayload(now, bytes);
 }
 
 function makeQr(value, mask) {

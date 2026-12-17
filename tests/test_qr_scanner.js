@@ -36,7 +36,7 @@ const sandbox = {
   navigator: { mediaDevices: { getUserMedia: (...args) => cameraRequest(...args) } },
   window: { addEventListener() {} }, Date: { now: () => now },
   requestAnimationFrame: callback => { frame = callback; return 1; },
-  cancelAnimationFrame: () => { frame = null; }, TextDecoder, Uint8Array,
+  cancelAnimationFrame: () => { frame = null; }, TextDecoder, TextEncoder, Uint8Array,
   Worker: class {
     constructor(url) {
       assert.equal(url, 'rust-demo/worker.js');
@@ -47,6 +47,7 @@ const sandbox = {
       });
     }
     postMessage(message) {
+      if (message.operation === 'classify') { this.self.onmessage({ data: message }); return; }   // the real engine decides
       assert.equal(message.operation, 'decode');
       if (useRealEngine) { this.self.onmessage({ data: message }); return; }
       const { id } = message;
@@ -63,10 +64,10 @@ for (const file of ['qr-camera.js', 'qr-scanner.js']) {
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8'), sandbox, { filename: file });
 }
 (async () => {
-  assert.equal(sandbox.classifyDynamicQr(value(10000), now), 'expired');
-  assert.equal(sandbox.classifyDynamicQr(value(10001), now), 'valid');
-  assert.equal(sandbox.classifyDynamicQr('Q1:bad', now), 'invalid');
-  assert.equal(sandbox.classifyDynamicQr('ordinary QR', now), 'other');
+  assert.equal(await sandbox.classifyDynamicQr(value(10000), now), 'expired');
+  assert.equal(await sandbox.classifyDynamicQr(value(10001), now), 'valid');
+  assert.equal(await sandbox.classifyDynamicQr('Q1:bad', now), 'invalid');
+  assert.equal(await sandbox.classifyDynamicQr('ordinary QR', now), 'other');
   const invisible = sandbox.scanResult({ bytes: [0], text: null, guessedText: '\u0000', textStatus: 'ambiguous' });
   assert.equal(invisible.display, '00', 'control-only payloads must not look blank');
   const truncated = sandbox.scanResult({ bytes: [81, 49, 58, 255], text: null, guessedText: null, textStatus: 'invalid_text' });
