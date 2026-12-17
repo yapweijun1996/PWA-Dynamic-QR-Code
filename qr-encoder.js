@@ -43,80 +43,9 @@ const QrEncoder = (() => {
     };
   }
 
-  // ---- payload text (contract 10): the engine builds it, this page-side part resolves what the engine cannot ----
-  // Mirrors payloadRequest in Pomelo-Stem-Rust (engines/document-media/qr-engine/js/qr-engine.mjs).
-  const PAYLOAD_TYPES = { url: 1, text: 2, number: 3, json: 4, xml: 5, email: 6, phone: 7, sms: 8, whatsapp: 9, wifi: 10, vcard: 11, location: 12, event: 13 };
-  const FIELD_IDS = { url: 1, text: 2, number: 3, json: 4, xml: 5, email: 6, subject: 7, message: 8, phone: 9, ssid: 10, security: 11,
-    password: 12, hidden: 13, name: 14, company: 15, address: 16, latitude: 17, longitude: 18, title: 19, start: 20, end: 21, location: 22 };
-  const HOST_IDS = { url_href: 32, xml_check: 33, start_ms: 34, end_ms: 35, now_ms: 36, uid: 37 };
-  // JavaScript trim() and \s: U+FEFF is white space, U+0085 is not.
-  const JS_SPACE = /^[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+|[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$/g;
-
-  function hasLoneSurrogate(text) {
-    for (let i = 0; i < text.length; i++) {
-      const unit = text.charCodeAt(i);
-      if (unit >= 0xd800 && unit <= 0xdbff) {
-        const next = text.charCodeAt(i + 1);
-        if (next >= 0xdc00 && next <= 0xdfff) i++; else return true;
-      } else if (unit >= 0xdc00 && unit <= 0xdfff) return true;
-    }
-    return false;
-  }
-
-  function normalisedUrl(raw) {
-    try { return new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`).href; } catch (_) { return ''; }
-  }
-
-  function xmlVerdict(text) {
-    if (typeof DOMParser === 'undefined') return 'unavailable';
-    const errors = new DOMParser().parseFromString(text, 'application/xml').getElementsByTagName('parsererror');
-    const namespaces = ['http://www.w3.org/1999/xhtml', 'http://www.mozilla.org/newlayout/xml/parsererror.xml'];
-    return Array.from(errors).some(node => namespaces.includes(node.namespaceURI)) ? 'invalid' : 'ok';
-  }
-
-  // Epoch milliseconds of a local date and time, or null when that local time does not exist.
-  function localTime(year, month, day, hour, minute) {
-    const date = new Date(year, month - 1, day, hour, minute);
-    const valid = date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day
-      && date.getHours() === hour && date.getMinutes() === minute;
-    return valid ? date.getTime() : null;
-  }
-
-  function payloadRequest(type, fields) {
-    const records = [];
-    const add = (id, value) => {
-      const bytes = value instanceof Uint8Array ? value : new TextEncoder().encode(value);
-      const record = new Uint8Array(5 + bytes.length);
-      record[0] = id;
-      new DataView(record.buffer).setUint32(1, bytes.length, true);
-      record.set(bytes, 5);
-      records.push(record);
-    };
-    for (const [name, id] of Object.entries(FIELD_IDS)) {
-      const value = fields[name];
-      if (name === 'hidden') { if (value) add(id, 'true'); continue; }
-      if (typeof value !== 'string') continue;
-      if (hasLoneSurrogate(value)) throw new Error('Text contains an invalid Unicode character.');
-      add(id, value);
-    }
-    const text = name => (typeof fields[name] === 'string' ? fields[name] : '').replace(JS_SPACE, '');
-    if (type === 'url' && text('url')) add(HOST_IDS.url_href, normalisedUrl(text('url')));
-    if (type === 'xml' && text('xml') && !/<!DOCTYPE/i.test(text('xml'))) add(HOST_IDS.xml_check, xmlVerdict(text('xml')));
-    if (type === 'event') {
-      for (const [name, id] of [['start', HOST_IDS.start_ms], ['end', HOST_IDS.end_ms]]) {
-        const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(text(name));
-        const ms = match && localTime(...match.slice(1).map(Number));
-        if (match && ms !== null) add(id, String(ms));
-      }
-      add(HOST_IDS.now_ms, String(Date.now()));
-      add(HOST_IDS.uid, crypto.getRandomValues(new Uint8Array(16)));
-    }
-    if (!records.length) add(FIELD_IDS.url, '');   // the input buffer cannot be empty
-    const bytes = new Uint8Array(records.reduce((sum, record) => sum + record.length, 0));
-    let offset = 0;
-    for (const record of records) { bytes.set(record, offset); offset += record.length; }
-    return { kind: PAYLOAD_TYPES[type] ?? 0, bytes };
-  }
+  // ---- payload text (contract 10): the engine builds it; the request (URL, XML verdict, local times, clock, random
+  // bytes) is prepared by the shared payload-request.js that comes with the engine ----
+  const { payloadRequest } = typeof QrPayloadRequest !== 'undefined' ? QrPayloadRequest : require('./rust-demo/payload-request.js');
 
   function put(bytes) {
     const ptr = engine.input_buffer(bytes.length);

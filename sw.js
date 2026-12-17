@@ -8,7 +8,7 @@ const OFFLINE_URL = 'offline.html';
 const PRECACHE = [
   './', 'index.html', 'universal-qr.html', 'qr-scanner.html', 'offline.html',
   'styles.css', 'version.js', 'pwa.js', 'qr-generator.js', 'universal-qr.js', 'qr-camera.js',
-  'qr-scanner.js', 'qr-encoder.js', 'rust-demo/engine-loader.js', 'rust-demo/worker.js', 'rust-demo/qr_engine.wasm',
+  'qr-scanner.js', 'qr-encoder.js', 'rust-demo/engine-loader.js', 'rust-demo/payload-request.js', 'rust-demo/worker.js', 'rust-demo/qr_engine.wasm',
   'manifest.webmanifest', 'assets/sample-logo.svg', 'assets/icons/icon-192.png',
   'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png'
 ];
