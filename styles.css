@@ -172,7 +172,6 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .pwa-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:0 16px 24px;color:#6b8075;font-size:12px}
 .pwa-link{min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--green);font-size:12px;font-weight:750}
-.pwa-update{background:var(--green);border-color:var(--green);color:#fff}
 .pwa-link[hidden]{display:none}
 /* Tap targets: at least 44px for primary controls and links */
 .button{min-height:44px}
@@ -240,7 +239,7 @@ input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=range]),
     border-color: #83b592;
   }
   .shape-card svg { background: #edf4e9; border-radius: 4px; }
-  .button-primary, .pwa-update { background: var(--green); border-color: var(--green); color: #183428; }
+  .button-primary { background: var(--green); border-color: var(--green); color: #183428; }
   .button-primary:hover { background: #c3ebcd; }
   .universal-warning { color: #e6bb89; }
 }

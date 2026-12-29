@@ -8,7 +8,7 @@
   <meta name="description" content="Create a static QR code for a link, message, contact, Wi-Fi network, and more in your browser.">
   <title>Static QR Generator</title>
   <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?static-home"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?static-home">
+  <link rel="stylesheet" href="styles.css?auto-update">
 </head>
 <body>
   <header class="site-header">
@@ -52,13 +52,13 @@
       </section>
     </div>
     <footer class="site-footer"><span>PRIVATE BY DESIGN <span aria-hidden="true">✳</span></span><a href="privacy.html">Privacy</a><a href="qr-scanner.html">Open web scanner <span aria-hidden="true">↗</span></a></footer>
-    <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status">Version</span><button type="button" class="pwa-link" data-pwa-check>Check updates</button><button type="button" class="pwa-link pwa-update" data-pwa-update hidden>Update now</button></div>
+    <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status">Version</span><button type="button" class="pwa-link" data-pwa-check>Check updates</button></div>
   </main>
   <script src="rust-demo/engine-loader.js"></script>
   <script src="rust-demo/payload-request.js"></script>
   <script src="rust-demo/dot-plan.js"></script>
   <script src="qr-encoder.js"></script>
   <script src="universal-qr.js"></script>
-<script src="version.js?static-home"></script><script src="pwa.js"></script>
+<script src="version.js?auto-update"></script><script src="pwa.js?auto-update"></script>
 </body>
 </html>

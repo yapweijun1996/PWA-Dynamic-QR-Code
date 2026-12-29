@@ -1,14 +1,14 @@
 // Keep pages and assets on the active release until a waiting worker takes over.
-// The query bypasses the unversioned script cached by 1.3.2.
-importScripts('version.js?static-home');
+// Use fresh URLs for changed assets when an older worker serves a network navigation.
+importScripts('version.js?auto-update');
 
 const CACHE_PREFIX = 'dynamic-qr-';
 const CACHE = CACHE_PREFIX + self.APP_VERSION;
 const OFFLINE_URL = 'offline.html';
 const PRECACHE = [
   './', 'index.html', 'dynamic.html', 'universal-qr.html', 'qr-scanner.html', 'offline.html', 'privacy.html',
-  // New HTML can reach a 1.3.2 worker, which fetches navigations from the network.
   'styles.css', 'styles.css?static-home', 'version.js', 'version.js?static-home',
+  'styles.css?auto-update', 'version.js?auto-update', 'pwa.js?auto-update', 'qr-generator.js?auto-update',
   'pwa.js', 'qr-generator.js', 'universal-qr.js', 'qr-camera.js',
   'qr-scanner.js', 'qr-encoder.js', 'rust-demo/engine-loader.js', 'rust-demo/payload-request.js', 'rust-demo/dot-plan.js', 'rust-demo/worker.js', 'rust-demo/qr_engine.wasm',
   'manifest.webmanifest', 'manifest.webmanifest?static-home', 'assets/sample-logo.svg', 'assets/icons/icon-192.png',
@@ -28,7 +28,7 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data && event.data.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('fetch', event => {

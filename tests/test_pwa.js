@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
@@ -17,9 +18,14 @@ for (const page of appPages) {
   const html = read(page);
   assert.ok(html.includes('rel="manifest" href="manifest.webmanifest?static-home"'), `${page}: manifest link`);
   assert.ok(html.includes('rel="apple-touch-icon"'), `${page}: apple-touch-icon`);
-  assert.ok(html.includes('<script src="version.js?static-home"></script><script src="pwa.js"></script>'), `${page}: pwa scripts`);
+  assert.ok(html.includes('<script src="version.js?auto-update"></script><script src="pwa.js?auto-update"></script>'), `${page}: pwa scripts`);
   assert.ok(html.includes('data-pwa-check') && html.includes('data-pwa-version'), `${page}: version and update controls`);
+  assert.doesNotMatch(html, /data-pwa-update|Update now/, `${page}: updates are automatic`);
+  assert.ok(html.includes('href="styles.css?auto-update"'), `${page}: updated stylesheet`);
 }
+
+assert.doesNotMatch(read('styles.css'), /\.pwa-update/);
+assert.ok(read('dynamic.html').includes('<script src="qr-generator.js?auto-update"></script>'));
 
 const manifest = JSON.parse(read('manifest.webmanifest'));
 assert.equal(manifest.display, 'standalone');
@@ -44,7 +50,10 @@ for (const asset of ['styles.css', 'version.js', 'manifest.webmanifest']) {
   assert.ok(precache.includes(asset + '?static-home'), `${asset} precached for the 1.3.2 upgrade`);
 }
 assert.ok(precache.includes('assets/icons/apple-touch-icon.png'));
-assert.match(sw, /importScripts\('version\.js\?static-home'\)/);
+for (const asset of ['styles.css', 'version.js', 'pwa.js', 'qr-generator.js']) {
+  assert.ok(precache.includes(asset + '?auto-update'), `${asset} precached for the automatic update release`);
+}
+assert.match(sw, /importScripts\('version\.js\?auto-update'\)/);
 assert.match(read('version.js'), /self\.APP_VERSION = '\d+\.\d+\.\d+'/);
 assert.ok(!/skipWaiting\(\)/.test(sw.split("addEventListener('message'")[0]), 'no automatic skipWaiting before the message handler');
 
@@ -64,4 +73,102 @@ for (const page of ['index.html', 'dynamic.html']) {
     assert.ok(position(dependency) >= 0 && position(dependency) < position('qr-encoder.js'), `${page}: ${dependency} before qr-encoder.js`);
   }
 }
-console.log('PWA checks passed');
+
+async function checkUpdates() {
+  const source = read('pwa.js');
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  const fire = (target, event) => target.dispatchEvent(new Event(event));
+
+  async function open(controller, waiting = null, controls = [], readyState = 'complete') {
+    const document = new EventTarget(), window = new EventTarget(), serviceWorker = new EventTarget();
+    const registration = new EventTarget(), button = new EventTarget(), version = {};
+    const tab = { document, serviceWorker, registration, version, time: 0, checks: 0, reloads: 0, localWork: false };
+    registration.waiting = waiting;
+    registration.update = async () => { tab.checks++; };
+    serviceWorker.controller = controller;
+    serviceWorker.register = async (_, options) => {
+      assert.equal(options.scope, './');
+      assert.equal(options.updateViaCache, 'none');
+      return registration;
+    };
+    document.readyState = readyState;
+    document.getElementById = () => ({ querySelector: selector => selector === '[data-pwa-check]' ? button : version });
+    document.querySelector = () => tab.localWork;
+    document.querySelectorAll = selector => selector === 'input, select, textarea' ? controls : [];
+    vm.runInNewContext(source, {
+      self: { APP_VERSION: '1.5.0' }, document, window, navigator: { serviceWorker },
+      performance: { now: () => tab.time }, location: { reload: () => { tab.reloads++; } },
+      MutationObserver: class { constructor(callback) { tab.stateChanged = callback; } },
+    });
+    tab.activate = worker => {
+      registration.waiting = null;
+      serviceWorker.controller = worker;
+      fire(serviceWorker, 'controllerchange');
+    };
+    tab.check = () => fire(button, 'click');
+    tab.load = () => { document.readyState = 'complete'; fire(window, 'load'); };
+    await flush();
+    return tab;
+  }
+
+  const old = {}, next = new EventTarget();
+  let requests = 0;
+  next.postMessage = message => { assert.equal(message.type, 'SKIP_WAITING'); requests++; };
+
+  const firstVisit = await open(null);
+  firstVisit.activate(old);
+  assert.equal(firstVisit.reloads, 0, 'first install claims the page without reloading');
+  assert.equal(firstVisit.checks, 1, 'check on load');
+  fire(firstVisit.document, 'visibilitychange');
+  assert.equal(firstVisit.checks, 1, 'automatic checks are throttled');
+  firstVisit.time = 60_000;
+  firstVisit.document.hidden = true;
+  fire(firstVisit.document, 'visibilitychange');
+  assert.equal(firstVisit.checks, 1, 'no automatic check on hiding');
+  firstVisit.document.hidden = false;
+  fire(firstVisit.document, 'visibilitychange');
+  assert.equal(firstVisit.checks, 2, 'check after returning to the tab');
+  await flush();
+  firstVisit.check();
+  assert.equal(firstVisit.checks, 3, 'manual check works during the automatic cooldown');
+
+  const choice = { type: 'select-one', options: [{ value: 'auto' }, { value: '1' }], value: '1' };
+  const dirty = await open(old, next, [choice]);
+  assert.equal(requests, 0, 'changed choice delays activation');
+  assert.match(dirty.version.textContent, /when current work is cleared/);
+  choice.value = 'auto';
+  fire(dirty.document, 'change');
+  fire(dirty.document, 'click');
+  assert.equal(requests, 1, 'reverting the choice requests activation once');
+
+  const field = { type: 'text', defaultValue: '', value: 'typed', validity: { badInput: false } };
+  const other = await open(old, null, [field]);
+  for (const tab of [dirty, other]) tab.activate(next);
+  assert.equal(dirty.reloads, 1);
+  assert.equal(other.reloads, 0, 'activation from another tab keeps dirty work even if this tab never saw a waiting worker');
+  field.value = '';
+  other.localWork = true;
+  fire(other.document, 'input');
+  assert.equal(other.reloads, 0, 'page output still blocks a reload after the form is clean');
+  other.localWork = false;
+  other.stateChanged();
+  other.activate(next);
+  assert.equal(other.reloads, 1, 'clearing the last work reloads once');
+
+  const clean = await open(old);
+  clean.registration.installing = next;
+  fire(clean.registration, 'updatefound');
+  clean.registration.waiting = next;
+  fire(next, 'statechange');
+  assert.equal(requests, 2, 'a clean page requests activation when an install finishes');
+  clean.localWork = true;
+  clean.activate(next);
+  assert.equal(clean.reloads, 0, 'work entered during activation also blocks the reload');
+
+  const booting = await open(old, next, [], 'interactive');
+  assert.equal(requests, 2, 'wait for the page to finish loading before replacing its controller');
+  booting.load();
+  assert.equal(requests, 3, 'a waiting worker applies when the clean page finishes loading');
+}
+
+checkUpdates().then(() => console.log('PWA checks passed'), error => { console.error(error); process.exitCode = 1; });

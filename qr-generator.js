@@ -534,6 +534,7 @@ function loadSampleLogo() {
     if (request !== logoRequest) return;
     logo = image;
     logoInput.value = '';
+    logoInput.removeAttribute('data-custom-logo');
     removeLogo.disabled = false;
     customStatus.textContent = 'Sample logo is on. Test scanning after changing a logo.';
     if (currentValue) drawQr(currentValue);
@@ -559,6 +560,7 @@ logoInput.addEventListener('change', () => {
     URL.revokeObjectURL(url);
     if (request !== logoRequest) return;
     logo = image;
+    logoInput.setAttribute('data-custom-logo', '');
     removeLogo.disabled = false;
     customStatus.textContent = 'Logo stays on this device. Test scanning after adding it.';
     if (currentValue) drawQr(currentValue);
@@ -575,6 +577,7 @@ removeLogo.addEventListener('click', () => {
   logoRequest += 1;
   logo = null;
   logoInput.value = '';
+  logoInput.setAttribute('data-custom-logo', '');
   removeLogo.disabled = true;
   customStatus.textContent = 'Logo removed. Choose an image or restore the sample.';
   if (currentValue) drawQr(currentValue);
