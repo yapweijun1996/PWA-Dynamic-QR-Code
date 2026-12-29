@@ -1,7 +1,7 @@
 {
   "name": "Dynamic QR Studio",
   "short_name": "Dynamic QR",
-  "description": "Browser-only dynamic QR generator, universal content generator, and scanner.",
+  "description": "Browser-only static and dynamic QR generators and a QR scanner.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
@@ -15,7 +15,8 @@
     { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Scan a QR code", "url": "qr-scanner.html" },
-    { "name": "Universal QR", "url": "universal-qr.html" }
+    { "name": "Create a static QR code", "url": "index.html" },
+    { "name": "Create a dynamic QR code", "url": "dynamic.html" },
+    { "name": "Scan a QR code", "url": "qr-scanner.html" }
   ]
 }

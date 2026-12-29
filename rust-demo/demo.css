@@ -8,3 +8,7 @@
 .scan-result pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #generate-status { margin: 0 26px; color: #526d5d; font-size: 13px; line-height: 1.5; }
 @media (max-width: 760px) { .demo-grid { grid-template-columns: 1fr; } }
+@media (prefers-color-scheme: dark) {
+  .demo-grid textarea { color: var(--green); background: var(--control); border-color: var(--border); }
+  .demo-note, #generate-status { color: var(--muted); }
+}

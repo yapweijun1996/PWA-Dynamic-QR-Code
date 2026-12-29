@@ -183,3 +183,64 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .motion-options{gap:0 8px}
 .motion-options label{display:flex;align-items:center;gap:6px;min-height:44px}
 input:not([type=radio]):not([type=checkbox]):not([type=file]):not([type=range]),select{min-height:44px}
+
+@media (min-width:801px) {
+  .universal-grid .preview-card { grid-area: 1 / 1; }
+  .universal-grid .settings-card { grid-area: 1 / 2; }
+}
+.offline-action { display: inline-flex; align-items: center; }
+.privacy-copy { max-width: 64ch; color: var(--muted); line-height: 1.6; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    color: #e3eee6;
+    background: #15211c;
+    --green: #a8dbb5;
+    --muted: #a8bdb0;
+    --border: #3d5549;
+    --surface: #1d2d25;
+    --control: #22362b;
+    --tint: #2b4335;
+  }
+  .site-header, .preview-card, .settings-card, .scanner-card {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+  .site-header nav a[aria-current=page] { color: var(--green); border-color: var(--green); }
+  .site-header nav, .site-brand small, .page-heading p, .settings-heading p,
+  .heading-index, .heading-index span, .eyebrow, .section-kicker, .section-number,
+  .refresh-info small, .motion-note, .logo-heading small, .field-help, .appearance-hint,
+  .appearance-field legend span, .border-group-label, .universal-note, .universal-preview-footer small,
+  .scanner-note, .site-footer, .pwa-status { color: var(--muted); }
+  .local-badge, .live-pill, .refresh-icon, .settings-foot, .scan-result {
+    color: var(--green);
+    background: var(--tint);
+    border-color: var(--border);
+  }
+  .qr-stage { background-color: #253a30; background-image: radial-gradient(#476152 0.7px, transparent 0.7px); }
+  .settings-section, .scanner-note { border-color: var(--border); }
+  .field, .motion-options, .duration-label, .appearance-field legend, .border-options legend,
+  .flow-option strong, .flow-option small, .mask-actions span, .universal-check, .universal-advanced summary,
+  .universal-preview-footer strong, .scanner-controls p, .color-choice, .shape-card, .border-card {
+    color: #c4d8cb;
+  }
+  .field input, .field select, .universal-fields textarea, .logo-settings, .flow-option,
+  .shape-card, .border-card, .universal-advanced, .button-secondary, .pwa-link {
+    background: var(--control);
+    border-color: var(--border);
+  }
+  .field input, .field select, .universal-fields textarea, .button-secondary, .site-footer a, .text-button,
+  .upload-label, .color-choice input:checked ~ span:last-child { color: var(--green); }
+  .upload-label { border-color: #6e977e; }
+  .upload-label:hover, .color-choice:hover, .button-secondary:hover { background: var(--tint); }
+  .shape-choice input:checked + .shape-card, .border-choice input:checked + .border-card {
+    color: var(--green);
+    background: var(--tint);
+    border-color: #83b592;
+  }
+  .shape-card svg { background: #edf4e9; border-radius: 4px; }
+  .button-primary, .pwa-update { background: var(--green); border-color: var(--green); color: #183428; }
+  .button-primary:hover { background: #c3ebcd; }
+  .universal-warning { color: #e6bb89; }
+}

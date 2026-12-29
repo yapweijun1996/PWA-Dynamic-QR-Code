@@ -1,22 +1,24 @@
-// Project-scoped service worker. Precached files are served cache-first; navigations try the
-// network first. A new version waits until the page asks it to take over (Update button).
-importScripts('version.js');
+// Keep pages and assets on the active release until a waiting worker takes over.
+// The query bypasses the unversioned script cached by 1.3.2.
+importScripts('version.js?static-home');
 
 const CACHE_PREFIX = 'dynamic-qr-';
 const CACHE = CACHE_PREFIX + self.APP_VERSION;
 const OFFLINE_URL = 'offline.html';
 const PRECACHE = [
-  './', 'index.html', 'universal-qr.html', 'qr-scanner.html', 'offline.html',
-  'styles.css', 'version.js', 'pwa.js', 'qr-generator.js', 'universal-qr.js', 'qr-camera.js',
+  './', 'index.html', 'dynamic.html', 'universal-qr.html', 'qr-scanner.html', 'offline.html', 'privacy.html',
+  // New HTML can reach a 1.3.2 worker, which fetches navigations from the network.
+  'styles.css', 'styles.css?static-home', 'version.js', 'version.js?static-home',
+  'pwa.js', 'qr-generator.js', 'universal-qr.js', 'qr-camera.js',
   'qr-scanner.js', 'qr-encoder.js', 'rust-demo/engine-loader.js', 'rust-demo/payload-request.js', 'rust-demo/dot-plan.js', 'rust-demo/worker.js', 'rust-demo/qr_engine.wasm',
-  'manifest.webmanifest', 'assets/sample-logo.svg', 'assets/icons/icon-192.png',
+  'manifest.webmanifest', 'manifest.webmanifest?static-home', 'assets/sample-logo.svg', 'assets/icons/icon-192.png',
   'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png', 'assets/icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', event => {
   // cache: 'reload' bypasses the HTTP cache so a new version never precaches stale files.
   event.waitUntil(caches.open(CACHE).then(cache =>
-    Promise.all(PRECACHE.map(url => cache.add(new Request(url, { cache: 'reload' }))))));
+    cache.addAll(PRECACHE.map(url => new Request(url, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', event => {
@@ -32,10 +34,12 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(async () =>
-      (await caches.match(request, { ignoreSearch: true })) || (await caches.match(OFFLINE_URL))));
-    return;
-  }
-  event.respondWith(caches.match(request).then(hit => hit || fetch(request)));
+  const navigate = request.mode === 'navigate';
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(request, { ignoreSearch: navigate });
+    if (hit) return hit;
+    if (!navigate) return fetch(request);
+    return fetch(request).catch(() => Response.redirect(new URL(OFFLINE_URL, self.registration.scope)));
+  })());
 });
