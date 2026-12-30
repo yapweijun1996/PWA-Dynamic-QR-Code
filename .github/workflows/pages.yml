@@ -36,15 +36,7 @@ jobs:
           node tests/test_qr_scanner.js
           node tests/test_pwa.js
       - name: Prepare static site
-        run: |
-          mkdir -p _site
-          cp index.html dynamic.html universal-qr.html qr-scanner.html qr-encoder.js qr-generator.js universal-qr.js qr-camera.js qr-scanner.js styles.css manifest.webmanifest sw.js version.js pwa.js offline.html privacy.html _site/
-          cp -R assets vendor _site/
-          rm -rf _site/vendor/jsqr _site/vendor/qrcode-generator
-          mkdir -p _site/rust-demo
-          cp rust-demo/engine-loader.js rust-demo/payload-request.js rust-demo/dot-plan.js rust-demo/worker.js rust-demo/qr_engine.wasm _site/rust-demo/
-          mkdir -p _site/vendor/unicode
-          cp rust-demo/vendor/unicode/LICENSE _site/vendor/unicode/
+        run: sh tools/package-site.sh _site
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static site

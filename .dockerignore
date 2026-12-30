@@ -1,0 +1,6 @@
+**/.*
+_site
+tests
+**/*.md
+tools/*
+!tools/package-site.sh

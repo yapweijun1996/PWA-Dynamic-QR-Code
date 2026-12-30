@@ -1,5 +1,6 @@
-// Check PWA installability files: manifest, icons, precache list, viewport lock, deploy copy list.
+// Check PWA installability, update behavior, and the published site.
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -57,12 +58,27 @@ assert.match(sw, /importScripts\('version\.js\?auto-update'\)/);
 assert.match(read('version.js'), /self\.APP_VERSION = '\d+\.\d+\.\d+'/);
 assert.ok(!/skipWaiting\(\)/.test(sw.split("addEventListener('message'")[0]), 'no automatic skipWaiting before the message handler');
 
-// Every precached file must be copied into the Pages artifact.
+// Build the same artifact Pages uploads and check the actual published files.
 const workflow = read('.github/workflows/pages.yml');
-for (const file of files) {
-  const top = file.split('/')[0];
-  const copied = workflow.includes(` ${file} `) || workflow.includes(` ${top} `) || workflow.includes(`cp -R assets vendor`) && ['assets', 'vendor'].includes(top);
-  assert.ok(copied, `${file} is copied by pages.yml`);
+assert.match(workflow, /^\s*run: sh tools\/package-site\.sh _site$/m);
+assert.match(workflow, /^\s*path: _site$/m);
+const staging = fs.mkdtempSync(path.join(root, '.pwa-package-'));
+try {
+  const site = path.join(staging, '_site');
+  execFileSync('sh', [path.join(root, 'tools/package-site.sh'), '_site'], { cwd: staging, stdio: 'inherit' });
+  for (const file of new Set([...files, ...manifest.icons.map(icon => icon.src)])) {
+    assert.deepEqual(fs.readFileSync(path.join(site, file)), fs.readFileSync(path.join(root, file)), `${file} is published unchanged`);
+  }
+  assert.deepEqual(
+    fs.readFileSync(path.join(site, 'vendor/unicode/LICENSE')),
+    fs.readFileSync(path.join(root, 'rust-demo/vendor/unicode/LICENSE')),
+    'the compiled Unicode data notice is published unchanged',
+  );
+  for (const file of ['.git', 'tests', 'rust-demo/index.html', 'vendor/jsqr', 'vendor/qrcode-generator']) {
+    assert.ok(!fs.existsSync(path.join(site, file)), `${file} stays out of the published site`);
+  }
+} finally {
+  fs.rmSync(staging, { recursive: true, force: true });
 }
 
 // A page that loads qr-encoder.js must load the shared engine scripts it uses first (a missing one fails only in the browser).

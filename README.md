@@ -28,7 +28,7 @@ The three app pages can be installed to a home screen (`manifest.webmanifest`, s
 
 The footer shows the version and a **Check updates** button. The app also checks on load and when the tab becomes visible again, with at least a minute between automatic checks in the same tab. A ready update applies automatically and reloads the page once. Each tab keeps its current page while it has a draft, changed settings, a generated static QR, a custom or removed logo, an open camera, or a scan result. Clear or restore the work to its defaults, or navigate away, to move to the new release. The first install keeps the current page open.
 
-The active worker serves precached pages and assets from the same release. Bump `APP_VERSION` in `version.js` on every release to give the worker a new cache. Add new app assets to `PRECACHE` in `sw.js` and to the copy step in `.github/workflows/pages.yml`. Run `node tests/test_pwa.js` to check both lists. Regenerate the icons with `node tools/make-icons.js`.
+The active worker serves precached pages and assets from the same release. Bump `APP_VERSION` in `version.js` on every release to give the worker a new cache. Add new app assets to `PRECACHE` in `sw.js` and to `tools/package-site.sh`. Run `node tests/test_pwa.js` to check that the precached files are published. Regenerate the icons with `node tools/make-icons.js`.
 
 The viewport is locked at scale 1 (no pinch or double-tap zoom) like a native app. This fails WCAG 1.4.4 for low-vision users; controls are at least 44px high to compensate. Real iOS pinch behaviour is unverified here, as it was only checked in desktop Chrome.
 
@@ -69,6 +69,15 @@ An independent [ECI segment corpus](tests/fixtures/ECI-CORPUS.md) checks candida
 
 The proposed Universal Cross-platform Rust QR Engine V1.1 is documented in [task.md](task.md). It covers generation and reading through a shared Rust core and platform-specific adapters. The `qr-engine` demo is an unqualified experiment, not an implementation or release of the full roadmap.
 
-## GitHub Pages
+## Hosting
 
-The `.github/workflows/pages.yml` workflow runs the focused checks and deploys the browser-only site after a push to `main`, or when started manually from the Actions tab. Set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The Pages artifact contains the HTML, CSS, JavaScript, assets, and vendored libraries needed by the app. The scanner requires camera permission and HTTPS; GitHub Pages provides a secure origin.
+GitHub Pages and the Cloud Run container package the same runtime files and license notice through `sh tools/package-site.sh _site`. The output directory must be new.
+
+**GitHub Pages** runs the focused checks and deploys after a push to `main` or a manual run from the Actions tab. Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
+
+**Cloud Run** uses the Linux amd64 image on port 8080. Build and preview it locally with Docker, then deploy the image from your registry as a Cloud Run service using port 8080. Cloud Run provides HTTPS for the service worker and camera.
+
+```sh
+docker build --platform linux/amd64 -t qr-pwa .
+docker run --rm --platform linux/amd64 -p 127.0.0.1:8080:8080 qr-pwa
+```
