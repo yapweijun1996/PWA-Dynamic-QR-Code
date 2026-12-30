@@ -1,19 +1,19 @@
 'use strict';
 
 const UNIVERSAL_TYPES = {
-  url: { label: 'Website URL', fields: [{ name: 'url', label: 'Website URL', placeholder: 'https://example.com', required: true }] },
-  text: { label: 'Plain text', fields: [{ name: 'text', label: 'Text', multiline: true, required: true }] },
-  number: { label: 'Number', fields: [{ name: 'number', label: 'Digits', inputMode: 'numeric', required: true }] },
-  json: { label: 'JSON', fields: [{ name: 'json', label: 'JSON content', multiline: true, required: true }] },
-  xml: { label: 'XML', fields: [{ name: 'xml', label: 'XML content', multiline: true, required: true }] },
-  email: { label: 'Email', fields: [{ name: 'email', label: 'Email address', type: 'email', required: true }, { name: 'subject', label: 'Subject' }, { name: 'message', label: 'Message', multiline: true }] },
-  phone: { label: 'Phone call', fields: [{ name: 'phone', label: 'Phone number', type: 'tel', placeholder: '+65 1234 5678', required: true }] },
-  sms: { label: 'SMS', fields: [{ name: 'phone', label: 'Phone number', type: 'tel', required: true }, { name: 'message', label: 'Message', multiline: true }] },
-  whatsapp: { label: 'WhatsApp', fields: [{ name: 'phone', label: 'Phone number with country code', type: 'tel', required: true }, { name: 'message', label: 'Message', multiline: true }] },
-  wifi: { label: 'Wi-Fi', fields: [{ name: 'ssid', label: 'Network name (SSID)', required: true }, { name: 'security', label: 'Security', options: [['WPA', 'WPA / WPA2'], ['WEP', 'WEP'], ['nopass', 'Open network']] }, { name: 'password', label: 'Password', type: 'password' }, { name: 'hidden', label: 'Hidden network', type: 'checkbox' }] },
-  vcard: { label: 'Contact (vCard)', fields: [{ name: 'name', label: 'Full name', required: true }, { name: 'company', label: 'Company' }, { name: 'phone', label: 'Phone number', type: 'tel' }, { name: 'email', label: 'Email address', type: 'email' }, { name: 'address', label: 'Address', multiline: true }] },
-  location: { label: 'GPS location', fields: [{ name: 'latitude', label: 'Latitude', placeholder: '1.3521', required: true }, { name: 'longitude', label: 'Longitude', placeholder: '103.8198', required: true }] },
-  event: { label: 'Calendar event', fields: [{ name: 'title', label: 'Event title', required: true }, { name: 'start', label: 'Start (your local time)', type: 'datetime-local', required: true }, { name: 'end', label: 'End (your local time)', type: 'datetime-local', required: true }, { name: 'location', label: 'Location' }] },
+  url: { label: 'url', fields: [{ name: 'url', label: 'url', placeholder: 'exampleUrl', required: true }] },
+  text: { label: 'plainText', fields: [{ name: 'text', label: 'text', multiline: true, required: true }] },
+  number: { label: 'number', fields: [{ name: 'number', label: 'digits', inputMode: 'numeric', required: true }] },
+  json: { label: 'json', fields: [{ name: 'json', label: 'jsonContent', multiline: true, required: true }] },
+  xml: { label: 'xml', fields: [{ name: 'xml', label: 'xmlContent', multiline: true, required: true }] },
+  email: { label: 'email', fields: [{ name: 'email', label: 'emailAddress', type: 'email', required: true }, { name: 'subject', label: 'subject' }, { name: 'message', label: 'message', multiline: true }] },
+  phone: { label: 'phoneCall', fields: [{ name: 'phone', label: 'phoneNumber', type: 'tel', placeholder: 'examplePhone', required: true }] },
+  sms: { label: 'sms', fields: [{ name: 'phone', label: 'phoneNumber', type: 'tel', required: true }, { name: 'message', label: 'message', multiline: true }] },
+  whatsapp: { label: 'whatsapp', fields: [{ name: 'phone', label: 'phoneCountry', type: 'tel', required: true }, { name: 'message', label: 'message', multiline: true }] },
+  wifi: { label: 'wifi', fields: [{ name: 'ssid', label: 'networkName', required: true }, { name: 'security', label: 'security', options: [['WPA', 'wpa'], ['WEP', 'wep'], ['nopass', 'openNetwork']] }, { name: 'password', label: 'password', type: 'password' }, { name: 'hidden', label: 'hiddenNetwork', type: 'checkbox' }] },
+  vcard: { label: 'vcard', fields: [{ name: 'name', label: 'fullName', required: true }, { name: 'company', label: 'company' }, { name: 'phone', label: 'phoneNumber', type: 'tel' }, { name: 'email', label: 'emailAddress', type: 'email' }, { name: 'address', label: 'address', multiline: true }] },
+  location: { label: 'gps', fields: [{ name: 'latitude', label: 'latitude', placeholder: 'exampleLat', required: true }, { name: 'longitude', label: 'longitude', placeholder: 'exampleLon', required: true }] },
+  event: { label: 'event', fields: [{ name: 'title', label: 'eventTitle', required: true }, { name: 'start', label: 'startLocal', type: 'datetime-local', required: true }, { name: 'end', label: 'endLocal', type: 'datetime-local', required: true }, { name: 'location', label: 'location' }] },
 };
 
 function makeUniversalQr(encoder, value, level, mask) {
@@ -45,11 +45,11 @@ if (typeof document !== 'undefined') {
   const download = document.getElementById('universal-download');
   let current = null, activeMask = null, rotation = null;
 
-  function clearResult(text) {
+  function clearResult(key) {
     clearTimeout(rotation); rotation = null; current = null; activeMask = null;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvas.hidden = true; placeholder.hidden = false; download.disabled = true;
-    info.textContent = ''; warning.textContent = ''; message.textContent = text;
+    QrI18n.set(info); QrI18n.set(warning); QrI18n.set(message, key);
   }
 
   function renderFields() {
@@ -58,11 +58,15 @@ if (typeof document !== 'undefined') {
     for (const spec of UNIVERSAL_TYPES[typeSelect.value].fields) {
       const label = document.createElement('label');
       label.className = spec.type === 'checkbox' ? 'universal-check' : 'field';
-      const title = document.createElement('span'); title.textContent = spec.label;
+      const title = document.createElement('span'); title.dataset.i18n = spec.label;
       let input;
       if (spec.options) {
         input = document.createElement('select');
-        for (const [value, text] of spec.options) input.add(new Option(text, value));
+        for (const [value, key] of spec.options) {
+          const option = new Option('', value);
+          option.dataset.i18n = key;
+          input.add(option);
+        }
       } else if (spec.multiline) {
         input = document.createElement('textarea'); input.rows = 4;
       } else {
@@ -70,11 +74,12 @@ if (typeof document !== 'undefined') {
         if (spec.inputMode) input.inputMode = spec.inputMode;
       }
       input.name = spec.name; input.required = !!spec.required; input.autocomplete = 'off';
-      if (spec.placeholder) input.placeholder = spec.placeholder;
+      if (spec.placeholder) input.dataset.i18nPlaceholder = spec.placeholder;
       if (spec.type === 'checkbox') label.append(input, title); else label.append(title, input);
       fieldsBox.append(label);
     }
-    clearResult('Enter your content, then select Generate QR.');
+    QrI18n.apply(fieldsBox);
+    clearResult('enterContent');
   }
 
   function renderValue(value, level, mask) {
@@ -87,7 +92,7 @@ if (typeof document !== 'undefined') {
       if (qr.isDark(y, x)) ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
     }
     activeMask = qr.getMaskPattern();
-    info.textContent = `Version ${(n - 17) / 4} · ${n} × ${n} modules · ${level} · Mask ${activeMask}`;
+    QrI18n.set(info, 'universalInfo', { version: (n - 17) / 4, n, level, mask: activeMask });
     canvas.hidden = false; placeholder.hidden = true; download.disabled = false;
   }
 
@@ -99,43 +104,43 @@ if (typeof document !== 'undefined') {
       try {
         renderValue(current.value, current.level, (activeMask + 1) % 8);
         scheduleRotation();
-      } catch (_) { clearResult('Could not update the QR. Please generate it again.'); }
+      } catch (_) { clearResult('universalUpdateFailed'); }
     }, 4000);
   }
 
   function selectedMask() { return maskSelect.value === 'auto' || maskSelect.value === 'rotate' ? undefined : Number(maskSelect.value); }
 
   typeSelect.addEventListener('change', renderFields);
-  fieldsBox.addEventListener('input', () => clearResult('Content changed. Generate a new QR.'));
-  fieldsBox.addEventListener('change', () => clearResult('Content changed. Generate a new QR.'));
-  levelSelect.addEventListener('change', () => clearResult('Settings changed. Generate a new QR.'));
+  fieldsBox.addEventListener('input', () => clearResult('contentChanged'));
+  fieldsBox.addEventListener('change', () => clearResult('contentChanged'));
+  levelSelect.addEventListener('change', () => clearResult('settingsChanged'));
   colorSelect.addEventListener('change', () => {
     document.querySelector('.universal-paper .flow-border').style.setProperty('--flow-color', colorSelect.value);
     if (!current) return;
     try { renderValue(current.value, current.level, activeMask); scheduleRotation(); }
-    catch (_) { clearResult('Could not update the QR. Please generate it again.'); }
+    catch (_) { clearResult('universalUpdateFailed'); }
   });
   maskSelect.addEventListener('change', () => {
     if (!current) return;
     try { renderValue(current.value, current.level, selectedMask()); scheduleRotation(); }
-    catch (_) { clearResult('Could not update the QR. Please generate it again.'); }
+    catch (_) { clearResult('universalUpdateFailed'); }
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    clearResult('');
+    clearResult('generatingQr');
     try {
       await QrEncoder.load();
       const fields = Object.fromEntries(new FormData(form).entries());
       const value = QrEncoder.buildPayload(typeSelect.value, fields);
       renderValue(value, levelSelect.value, selectedMask());
       current = { value, level: levelSelect.value };
-      message.textContent = 'QR ready to scan.';
-      if (typeSelect.value === 'wifi') warning.textContent = 'Anyone who scans this QR can read the Wi-Fi password.';
-      else if (value.startsWith('Q1:')) warning.textContent = 'The included scanner reserves Q1: for dynamic codes; use another QR reader for this content.';
-      else if (canvas.width > 520) warning.textContent = 'This QR is dense. Enlarge it and test it with the intended scanner.';
+      QrI18n.set(message, 'qrReady');
+      if (typeSelect.value === 'wifi') QrI18n.set(warning, 'wifiWarning');
+      else if (value.startsWith('Q1:')) QrI18n.set(warning, 'q1Warning');
+      else if (canvas.width > 520) QrI18n.set(warning, 'denseWarning');
       scheduleRotation();
     } catch (error) {
-      clearResult(error instanceof Error ? error.message : 'Could not generate this QR. Shorten the content and try again.');
+      clearResult(QrI18n.errorKey(error, 'generateFailed'));
     }
   });
   document.getElementById('universal-clear').addEventListener('click', () => { form.reset(); renderFields(); });
@@ -144,7 +149,7 @@ if (typeof document !== 'undefined') {
     const requested = current;
     canvas.toBlob(blob => {
       if (current !== requested) return;
-      if (!blob) { message.textContent = 'Could not create the image. Please try again.'; return; }
+      if (!blob) { QrI18n.set(message, 'imageFailed'); return; }
       const url = URL.createObjectURL(blob), link = document.createElement('a');
       link.href = url; link.download = 'qr-code.png'; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);

@@ -10,6 +10,8 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const VIEWPORT = '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">';
 const appPages = ['index.html', 'dynamic.html', 'qr-scanner.html'];
 const pages = [...appPages, 'universal-qr.html', 'offline.html', 'privacy.html'];
+const release = read('version.js').match(/self\.APP_VERSION = '(\d+\.\d+\.\d+)'/)[1];
+const assetUrl = asset => `${asset}?v=${release}`;
 
 for (const page of pages) {
   const html = read(page);
@@ -17,18 +19,20 @@ for (const page of pages) {
 }
 for (const page of appPages) {
   const html = read(page);
-  assert.ok(html.includes('rel="manifest" href="manifest.webmanifest?static-home"'), `${page}: manifest link`);
+  assert.ok(html.includes(`rel="manifest" href="${assetUrl('manifest.webmanifest')}"`), `${page}: manifest link`);
   assert.ok(html.includes('rel="apple-touch-icon"'), `${page}: apple-touch-icon`);
-  assert.ok(html.includes('<script src="version.js?auto-update"></script><script src="pwa.js?auto-update"></script>'), `${page}: pwa scripts`);
+  assert.ok(html.includes(`<script src="${assetUrl('version.js')}"></script><script src="${assetUrl('pwa.js')}"></script>`), `${page}: pwa scripts`);
   assert.ok(html.includes('data-pwa-check') && html.includes('data-pwa-version'), `${page}: version and update controls`);
   assert.doesNotMatch(html, /data-pwa-update|Update now/, `${page}: updates are automatic`);
-  assert.ok(html.includes('href="styles.css?auto-update"'), `${page}: updated stylesheet`);
+  assert.ok(html.includes(`href="${assetUrl('styles.css')}"`), `${page}: updated stylesheet`);
 }
 
 assert.doesNotMatch(read('styles.css'), /\.pwa-update/);
-assert.ok(read('dynamic.html').includes('<script src="qr-generator.js?auto-update"></script>'));
+assert.ok(read('dynamic.html').includes(`<script src="${assetUrl('qr-generator.js')}"></script>`));
 
 const manifest = JSON.parse(read('manifest.webmanifest'));
+assert.equal(manifest.name, 'QR Studio');
+assert.equal(manifest.short_name, 'QR Studio');
 assert.equal(manifest.display, 'standalone');
 assert.ok(manifest.start_url.startsWith('./') && manifest.scope === './', 'start_url/scope stay inside the project path');
 assert.deepEqual(manifest.shortcuts.map(shortcut => shortcut.url), appPages);
@@ -54,7 +58,7 @@ assert.ok(precache.includes('assets/icons/apple-touch-icon.png'));
 for (const asset of ['styles.css', 'version.js', 'pwa.js', 'qr-generator.js']) {
   assert.ok(precache.includes(asset + '?auto-update'), `${asset} precached for the automatic update release`);
 }
-assert.match(sw, /importScripts\('version\.js\?auto-update'\)/);
+assert.ok(sw.includes(`importScripts('${assetUrl('version.js')}')`));
 assert.match(read('version.js'), /self\.APP_VERSION = '\d+\.\d+\.\d+'/);
 assert.ok(!/skipWaiting\(\)/.test(sw.split("addEventListener('message'")[0]), 'no automatic skipWaiting before the message handler');
 
@@ -89,6 +93,13 @@ for (const page of ['index.html', 'dynamic.html']) {
     assert.ok(position(dependency) >= 0 && position(dependency) < position('qr-encoder.js'), `${page}: ${dependency} before qr-encoder.js`);
   }
 }
+for (const page of pages) {
+  const html = read(page);
+  assert.ok(html.includes(`<script src="${assetUrl('i18n.js')}"></script>`), `${page}: shared translations`);
+  for (const [, url] of html.matchAll(/(?:src|href)="([^"]+\?v=[^"]+)"/g)) {
+    assert.ok(precache.includes(url), `${page}: versioned URL is precached: ${url}`);
+  }
+}
 
 async function checkUpdates() {
   const source = read('pwa.js');
@@ -109,10 +120,10 @@ async function checkUpdates() {
     };
     document.readyState = readyState;
     document.getElementById = () => ({ querySelector: selector => selector === '[data-pwa-check]' ? button : version });
-    document.querySelector = () => tab.localWork;
+    document.querySelector = selector => selector === '[data-language]' ? controls.find(control => control.languageChoice) : tab.localWork;
     document.querySelectorAll = selector => selector === 'input, select, textarea' ? controls : [];
     vm.runInNewContext(source, {
-      self: { APP_VERSION: '1.5.0' }, document, window, navigator: { serviceWorker },
+      QrI18n: require('../i18n.js'), self: { APP_VERSION: release }, document, window, navigator: { serviceWorker },
       performance: { now: () => tab.time }, location: { reload: () => { tab.reloads++; } },
       MutationObserver: class { constructor(callback) { tab.stateChanged = callback; } },
     });
@@ -181,10 +192,11 @@ async function checkUpdates() {
   clean.activate(next);
   assert.equal(clean.reloads, 0, 'work entered during activation also blocks the reload');
 
-  const booting = await open(old, next, [], 'interactive');
+  const languageChoice = { ...choice, value: 'ms', languageChoice: true };
+  const booting = await open(old, next, [languageChoice], 'interactive');
   assert.equal(requests, 2, 'wait for the page to finish loading before replacing its controller');
   booting.load();
-  assert.equal(requests, 3, 'a waiting worker applies when the clean page finishes loading');
+  assert.equal(requests, 3, 'a changed language choice does not block the waiting update');
 }
 
 checkUpdates().then(() => console.log('PWA checks passed'), error => { console.error(error); process.exitCode = 1; });

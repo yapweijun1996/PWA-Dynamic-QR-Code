@@ -6,10 +6,11 @@
   const box = document.getElementById('pwa-status');
   const text = box && box.querySelector('[data-pwa-version]');
   const check = box && box.querySelector('[data-pwa-check]');
-  const version = 'Version ' + (self.APP_VERSION || '?');
-  const say = message => { if (text && text.textContent !== message) text.textContent = message; };
-  say(version);
-  if (!('serviceWorker' in navigator)) { if (check) check.hidden = true; say(version + ' · offline mode unavailable'); return; }
+  const languageChoice = document.querySelector('[data-language]');
+  const version = self.APP_VERSION || '?';
+  const say = key => QrI18n.set(text, key, { version });
+  say('pwaVersion');
+  if (!('serviceWorker' in navigator)) { if (check) check.hidden = true; say('pwaUnavailable'); return; }
 
   const workers = navigator.serviceWorker;
   let controller = workers.controller;
@@ -19,6 +20,7 @@
     // Stop is enabled while opening or using the camera. Dynamic codes refresh on their own.
     if (document.querySelector('#universal-canvas:not([hidden]), #scan-result:not([hidden]), #stop:enabled, #qr-logo[data-custom-logo]')) return true;
     return Array.from(document.querySelectorAll('input, select, textarea')).some(control => {
+      if (control === languageChoice) return false;
       if (control.type === 'checkbox' || control.type === 'radio') return control.checked !== control.defaultChecked;
       if (control.type === 'file') return control.files.length > 0;
       if (control.type === 'select-one') {
@@ -41,13 +43,13 @@
     // Let the page finish restoring its controls before replacing or reloading it.
     if (document.readyState !== 'complete') return true;
     if (hasUnsavedInput()) {
-      say(version + ' · update will apply when current work is cleared');
+      say('pwaPending');
     } else if (controllerChanged) {
       reloading = true;
       location.reload();
     } else if (waiting !== requested) {
       requested = waiting;
-      say(version + ' · updating…');
+      say('pwaUpdating');
       waiting.postMessage({ type: 'SKIP_WAITING' });
     }
     return true;
@@ -75,12 +77,12 @@
       if (leaving || checking || reloading || (!manual && (pending || now - lastCheck < 60_000))) return;
       lastCheck = now;
       checking = true;
-      if (manual && !pending) say('Checking for updates…');
+      if (manual && !pending) say('pwaChecking');
       try {
         await registration.update();
-        if (!applyUpdate() && manual) say(version + ' · up to date');
+        if (!applyUpdate() && manual) say('pwaCurrent');
       } catch (_) {
-        if (!applyUpdate() && manual) say(version + ' · could not check (offline?)');
+        if (!applyUpdate() && manual) say('pwaCheckFailed');
       } finally {
         checking = false;
       }
@@ -89,5 +91,5 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdates(); });
     if (document.readyState === 'complete') checkForUpdates();
     else window.addEventListener('load', () => checkForUpdates(), { once: true });
-  }, () => say(version + ' · offline mode failed to start'));
+  }, () => say('pwaStartFailed'));
 })();

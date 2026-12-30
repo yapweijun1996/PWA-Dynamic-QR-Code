@@ -29,6 +29,7 @@ const elements = {
   status: { textContent: '' }, 'scan-result': { hidden: true }, 'scan-value': { textContent: '' },
 };
 const sandbox = {
+  QrI18n: require('../i18n.js'),
   document: {
     getElementById: id => elements[id], addEventListener() {},
     querySelector: () => guide,
@@ -73,10 +74,10 @@ for (const file of ['qr-camera.js', 'qr-scanner.js']) {
   const truncated = sandbox.scanResult({ bytes: [81, 49, 58, 255], text: null, guessedText: null, textStatus: 'invalid_text' });
   assert.equal(truncated.text, null, 'never classify partial text as a dynamic token');
   assert.equal(truncated.display, '51 31 3a ff');
-  assert.match(truncated.message, /Invalid text/);
+  assert.match(sandbox.QrI18n.t(truncated.message), /Invalid text/);
   const guessed = sandbox.scanResult({ bytes: [104, 105], text: null, guessedText: 'hi', textStatus: 'ambiguous' });
   assert.equal(guessed.text, 'hi');
-  assert.match(guessed.message, /unverified/i);
+  assert.match(sandbox.QrI18n.t(guessed.message), /unverified/i);
   await sandbox.startCamera();
   const visible = preview;
   preview = { width: 0, height: 0 };

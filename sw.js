@@ -1,6 +1,6 @@
 // Keep pages and assets on the active release until a waiting worker takes over.
 // Use fresh URLs for changed assets when an older worker serves a network navigation.
-importScripts('version.js?auto-update');
+importScripts('version.js?v=1.6.0');
 
 const CACHE_PREFIX = 'dynamic-qr-';
 const CACHE = CACHE_PREFIX + self.APP_VERSION;
@@ -9,6 +9,8 @@ const PRECACHE = [
   './', 'index.html', 'dynamic.html', 'universal-qr.html', 'qr-scanner.html', 'offline.html', 'privacy.html',
   'styles.css', 'styles.css?static-home', 'version.js', 'version.js?static-home',
   'styles.css?auto-update', 'version.js?auto-update', 'pwa.js?auto-update', 'qr-generator.js?auto-update',
+  'styles.css?v=1.6.0', 'version.js?v=1.6.0', 'pwa.js?v=1.6.0', 'i18n.js?v=1.6.0',
+  'qr-generator.js?v=1.6.0', 'universal-qr.js?v=1.6.0', 'qr-scanner.js?v=1.6.0', 'manifest.webmanifest?v=1.6.0',
   'pwa.js', 'qr-generator.js', 'universal-qr.js', 'qr-camera.js',
   'qr-scanner.js', 'qr-encoder.js', 'rust-demo/engine-loader.js', 'rust-demo/payload-request.js', 'rust-demo/dot-plan.js', 'rust-demo/worker.js', 'rust-demo/qr_engine.wasm',
   'manifest.webmanifest', 'manifest.webmanifest?static-home', 'assets/sample-logo.svg', 'assets/icons/icon-192.png',
@@ -33,13 +35,20 @@ self.addEventListener('message', event => {
 
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   const navigate = request.mode === 'navigate';
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(request, { ignoreSearch: navigate });
     if (hit) return hit;
     if (!navigate) return fetch(request);
-    return fetch(request).catch(() => Response.redirect(new URL(OFFLINE_URL, self.registration.scope)));
+    return fetch(request).catch(() => {
+      const offline = new URL(OFFLINE_URL, self.registration.scope);
+      if (url.pathname === offline.pathname) return Response.error();
+      const lang = url.searchParams.get('lang');
+      if (['en', 'zh', 'ms'].includes(lang)) offline.searchParams.set('lang', lang);
+      return Response.redirect(offline);
+    });
   })());
 });

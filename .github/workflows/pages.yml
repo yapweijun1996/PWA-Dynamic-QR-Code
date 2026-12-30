@@ -35,6 +35,7 @@ jobs:
           node tests/test_qr_dot_motion.js
           node tests/test_qr_scanner.js
           node tests/test_pwa.js
+          node tests/test_i18n.js
       - name: Prepare static site
         run: sh tools/package-site.sh _site
       - name: Configure GitHub Pages

@@ -197,7 +197,7 @@ function stopTransition() {
   transitionFrame = null;
   transition.hidden = true;
   qrFrame.classList.remove('is-transitioning');
-  if (currentValue) status.textContent = 'Ready to scan.';
+  if (currentValue) QrI18n.set(status, 'dynamicReady');
 }
 
 function renderDotTransition(plan, progress, locatorOpacity = 0.2, motion = 'dot-rearrange') {
@@ -312,10 +312,10 @@ function startLocatorReveal(matrix) {
   const version = ++transitionVersion, started = performance.now();
   transition.hidden = false;
   qrFrame.classList.add('is-transitioning');
-  status.textContent = 'Updating QR… scanning resumes shortly.';
+  QrI18n.set(status, 'dynamicUpdating');
   function step(now) {
     if (version !== transitionVersion || !currentValue || document.hidden) return;
-    if (now >= validUntil) { clearQr('QR expired. Requesting a new code…'); nextCode(); return; }
+    if (now >= validUntil) { clearQr('dynamicExpired'); nextCode(); return; }
     const progress = Math.min(1, Math.max(0, (now - started) / duration));
     if (progress >= 1) {
       stopTransition();
@@ -339,11 +339,11 @@ function startDotTransition(from, to, motion) {
   const started = performance.now();
   transition.hidden = false;
   qrFrame.classList.add('is-transitioning');
-  status.textContent = 'Updating QR… scanning resumes shortly.';
+  QrI18n.set(status, 'dynamicUpdating');
 
   function step(now) {
     if (version !== transitionVersion || !currentValue || document.hidden) return;
-    if (now >= validUntil) { clearQr('QR expired. Requesting a new code…'); nextCode(); return; }
+    if (now >= validUntil) { clearQr('dynamicExpired'); nextCode(); return; }
     if (now - started >= duration) { stopTransition(); return; }
     const progress = Math.min(1, (now - started) / duration);
     const locatorFade = Math.max(0, Math.min(1, (progress - 0.75) / 0.25));
@@ -355,7 +355,7 @@ function startDotTransition(from, to, motion) {
   return true;
 }
 
-function clearQr(message, isError = false) {
+function clearQr(key, isError = false) {
   stopTransition();
   clearTimeout(maskTimer);
   maskTimer = null;
@@ -363,7 +363,7 @@ function clearQr(message, isError = false) {
   currentValue = null;
   validUntil = 0;
   context.clearRect(0, 0, canvas.width, canvas.height);
-  status.textContent = message;
+  QrI18n.set(status, key);
   status.classList.toggle('visually-hidden', !isError);
 }
 
@@ -382,7 +382,7 @@ async function nextCode() {
   pending = true;
   refresh.disabled = true;
   clearTimeout(timer);
-  clearQr('Preparing a new QR…');
+  clearQr('dynamicPreparing');
   const locatorFade = currentMatrix ? showWaitingDots(currentMatrix) : null;
   const start = performance.now();
   try {
@@ -408,13 +408,13 @@ async function nextCode() {
     currentMask = preparedQr.getMaskPattern();
     currentValue = value;
     validUntil = start + 4000;
-    status.textContent = 'Ready to scan.';
+    QrI18n.set(status, 'dynamicReady');
     updateMaskStatus();
     animateRefresh();
     scheduleMaskRotation();
     timer = setTimeout(nextCode, Math.max(0, 4000 - (performance.now() - start)));
   } catch (error) {
-    clearQr('QR unavailable. Use a supported browser and try HTTPS or localhost.', true);
+    clearQr('dynamicUnavailable', true);
     timer = setTimeout(nextCode, 2000);
   } finally {
     pending = false;
@@ -422,9 +422,10 @@ async function nextCode() {
   }
 }
 function updateMaskStatus() {
-  if (currentMask === null) { maskCurrent.textContent = 'Preparing mask…'; return; }
-  const mode = maskMode.value === 'auto' ? 'Auto' : maskMode.value === 'cycle' ? 'Cycle on refresh' : maskMode.value === 'rotate' ? 'Rotate in code' : 'Fixed';
-  maskCurrent.textContent = `${mode} · Mask ${currentMask}`;
+  if (currentMask === null) { QrI18n.set(maskCurrent, 'preparingMask'); return; }
+  const modes = { auto: 'maskModeAuto', cycle: 'maskModeCycle', rotate: 'maskModeRotate' };
+  const mode = QrI18n.t(modes[maskMode.value] ?? 'maskModeFixed');
+  QrI18n.set(maskCurrent, 'maskCurrent', { mode, mask: currentMask });
 }
 
 function scheduleMaskRotation() {
@@ -505,28 +506,35 @@ finderOptions.style.setProperty('--qr-preview-color', color.value);
 document.querySelectorAll('input[name="motion"]').forEach(input => input.addEventListener('change', () => { if (currentValue) animateRefresh(); }));
 motionDuration.addEventListener('input', () => {
   qrFrame.style.setProperty('--motion-duration', `${motionDuration.value}ms`);
-  motionDurationLabel.textContent = `${motionDuration.value} ms`;
+  QrI18n.set(motionDurationLabel, 'durationMs', { n: motionDuration.value });
 });
 motionDuration.addEventListener('change', () => { if (currentValue) animateRefresh(); });
 previewMotion.addEventListener('click', () => {
   if (!currentValue) {
-    motionNote.textContent = 'Wait for the next QR before previewing.';
+    QrI18n.set(motionNote, 'motionWait');
   } else if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    motionNote.textContent = 'Animation is disabled by your device’s reduced-motion setting.';
+    QrI18n.set(motionNote, 'motionReduced');
   } else if (document.querySelector('input[name="motion"]:checked').value === 'none') {
-    motionNote.textContent = 'Choose an animation to preview it.';
+    QrI18n.set(motionNote, 'motionChoose');
   } else {
     if (!previousMatrix || performance.now() + Number(motionDuration.value) + 100 >= validUntil) {
-      motionNote.textContent = 'Getting a fresh QR to preview the dot animation.';
+      QrI18n.set(motionNote, 'motionNew');
       nextCode();
     } else if (animateRefresh()) {
-      motionNote.textContent = 'Previewing animation on the current QR.';
+      QrI18n.set(motionNote, 'motionCurrent');
     } else {
-      motionNote.textContent = 'Wait for the next QR to preview this animation.';
+      QrI18n.set(motionNote, 'motionWaitSelected');
     }
   }
 });
-brandInput.addEventListener('input', () => { brandName.textContent = brandInput.value.trim() || 'Your Brand'; });
+function syncBrandName() {
+  brandName.textContent = brandInput.value.trim() || QrI18n.t('yourBrand');
+}
+brandInput.addEventListener('input', syncBrandName);
+document.addEventListener('i18nchange', () => {
+  syncBrandName();
+  updateMaskStatus();
+});
 function loadSampleLogo() {
   const request = ++logoRequest;
   const image = new Image();
@@ -536,11 +544,11 @@ function loadSampleLogo() {
     logoInput.value = '';
     logoInput.removeAttribute('data-custom-logo');
     removeLogo.disabled = false;
-    customStatus.textContent = 'Sample logo is on. Test scanning after changing a logo.';
+    QrI18n.set(customStatus, 'logoSampleOn');
     if (currentValue) drawQr(currentValue);
   };
   image.onerror = () => {
-    if (request === logoRequest) customStatus.textContent = 'Could not load the sample logo.';
+    if (request === logoRequest) QrI18n.set(customStatus, 'logoSampleFailed');
   };
   image.src = 'assets/sample-logo.svg';
 }
@@ -550,7 +558,7 @@ logoInput.addEventListener('change', () => {
   const request = ++logoRequest;
   if (!file) return;
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-    customStatus.textContent = 'Choose a PNG, JPEG or WebP image under 2 MB.';
+    QrI18n.set(customStatus, 'logoSize');
     logoInput.value = '';
     return;
   }
@@ -562,13 +570,13 @@ logoInput.addEventListener('change', () => {
     logo = image;
     logoInput.setAttribute('data-custom-logo', '');
     removeLogo.disabled = false;
-    customStatus.textContent = 'Logo stays on this device. Test scanning after adding it.';
+    QrI18n.set(customStatus, 'logoLocal');
     if (currentValue) drawQr(currentValue);
   };
   image.onerror = () => {
     URL.revokeObjectURL(url);
     if (request !== logoRequest) return;
-    customStatus.textContent = 'Could not read that image.';
+    QrI18n.set(customStatus, 'logoReadFailed');
     logoInput.value = '';
   };
   image.src = url;
@@ -579,16 +587,17 @@ removeLogo.addEventListener('click', () => {
   logoInput.value = '';
   logoInput.setAttribute('data-custom-logo', '');
   removeLogo.disabled = true;
-  customStatus.textContent = 'Logo removed. Choose an image or restore the sample.';
+  QrI18n.set(customStatus, 'logoRemoved');
   if (currentValue) drawQr(currentValue);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     clearTimeout(timer);
-    clearQr('QR paused while this tab is hidden.');
+    clearQr('dynamicPaused');
   } else {
     nextCode();
   }
 });
+syncBrandName();
 loadSampleLogo();
-QrEncoder.load().then(nextCode, () => clearQr('QR unavailable. Use a supported browser and try HTTPS or localhost.', true));
+QrEncoder.load().then(nextCode, () => clearQr('dynamicUnavailable', true));

@@ -33,7 +33,7 @@ let generateVersion = 0;
 content.addEventListener('input', () => {
   generateVersion++;
   qrCanvas.hidden = true;
-  generateStatus.textContent = 'Content changed. Generate a new QR code.';
+  QrI18n.set(generateStatus, 'contentChanged');
 });
 form.addEventListener('submit', async event => {
   event.preventDefault();
@@ -42,12 +42,12 @@ form.addEventListener('submit', async event => {
   const bytes = new TextEncoder().encode(value);
   qrCanvas.hidden = true;
   if (!value || bytes.length > 600 || new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) !== value) {
-    generateStatus.textContent = 'Enter valid text of at most 600 UTF-8 bytes.';
+    QrI18n.set(generateStatus, 'errorDemoText');
     return;
   }
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
-  generateStatus.textContent = 'Generating QR code…';
+  QrI18n.set(generateStatus, 'generatingQr');
   try {
     const { size, matrix } = await request('generate', bytes);
     if (version !== generateVersion) return;
@@ -61,9 +61,9 @@ form.addEventListener('submit', async event => {
       if (matrix[y * size + x]) context.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
     }
     qrCanvas.hidden = false;
-    generateStatus.textContent = 'QR code ready.';
+    QrI18n.set(generateStatus, 'demoReady');
   } catch (error) {
-    if (version === generateVersion) generateStatus.textContent = error.message;
+    if (version === generateVersion) QrI18n.set(generateStatus, QrI18n.errorKey(error, 'generateFailed'));
   } finally {
     button.disabled = false;
   }
@@ -83,6 +83,16 @@ const resultSegments = document.getElementById('result-segments');
 const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(' ');
 let stream = null, starting = false, frameRequest = null, session = 0, decodeBusy = false, lastScan = 0;
 let unsupportedFrames = 0;
+let segments = [];
+
+function renderSegments() {
+  const names = { numeric: 'segmentNumeric', alphanumeric: 'segmentAlphanumeric', byte: 'segmentByte', kanji: 'segmentKanji' };
+  resultSegments.textContent = segments.map(segment => {
+    if (segment.mode === 'eci') return `ECI ${segment.assignment}`;
+    return `${QrI18n.t(names[segment.mode])}: ${segment.bytes ? hex(segment.bytes) : segment.text}`;
+  }).join('\n');
+}
+document.addEventListener('i18nchange', renderSegments);
 
 function stopCamera() {
   session++;
@@ -116,7 +126,7 @@ async function scanFrame(timestamp) {
       if (decoded.status === 'unsupported_mode') {
         if (++unsupportedFrames >= 3) {
           stopCamera();
-          scanStatus.textContent = 'This QR code uses a format this scanner does not support.';
+          QrI18n.set(scanStatus, 'demoUnsupported');
           return;
         }
       } else {
@@ -125,25 +135,19 @@ async function scanFrame(timestamp) {
       if (decoded.status === 'decoded') {
         stopCamera();
         result.textContent = decoded.result.text ?? decoded.result.guessedText ?? '';
-        resultNote.textContent = decoded.result.textStatus === 'complete'
-          ? 'Text decoded from QR segments.'
-          : decoded.result.guessedText !== null
-            ? 'UTF-8 interpretation; the original encoding is not verified.'
-            : 'Text is unavailable or ambiguous for this encoding. Decoded bytes and segments are shown below.';
+        QrI18n.set(resultNote, decoded.result.textStatus === 'complete'
+          ? 'demoDecoded' : decoded.result.guessedText !== null ? 'demoGuessed' : 'demoAmbiguous');
         resultBytes.textContent = hex(decoded.result.bytes);
-        resultSegments.textContent = decoded.result.segments.map(segment => {
-          if (segment.mode === 'eci') return `ECI ${segment.assignment}`;
-          if (segment.bytes) return `${segment.mode}: ${hex(segment.bytes)}`;
-          return `${segment.mode}: ${segment.text}`;
-        }).join('\n');
+        segments = decoded.result.segments;
+        renderSegments();
         resultPanel.hidden = false;
-        scanStatus.textContent = 'QR code scanned.';
+        QrI18n.set(scanStatus, 'demoScanned');
         return;
       }
     } catch (error) {
       if (activeSession !== session) return;
       stopCamera();
-      scanStatus.textContent = error.message;
+      QrI18n.set(scanStatus, QrI18n.errorKey(error, 'scanFailed'));
       return;
     } finally {
       decodeBusy = false;
@@ -156,11 +160,11 @@ start.addEventListener('click', async () => {
   if (stream || starting) return;
   resultPanel.hidden = true;
   result.textContent = '';
-  resultNote.textContent = '';
+  QrI18n.set(resultNote);
   resultBytes.textContent = '';
-  resultSegments.textContent = '';
+  segments = []; renderSegments();
   if (!navigator.mediaDevices?.getUserMedia) {
-    scanStatus.textContent = 'Camera unavailable. Use HTTPS or localhost and a supported browser.';
+    QrI18n.set(scanStatus, 'cameraUnavailable');
     return;
   }
   const activeSession = ++session;
@@ -168,7 +172,7 @@ start.addEventListener('click', async () => {
   starting = true;
   start.disabled = true;
   stop.disabled = false;
-  scanStatus.textContent = 'Waiting for camera permission…';
+  QrI18n.set(scanStatus, 'cameraWaiting');
   try {
     const camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
     if (activeSession !== session) { camera.getTracks().forEach(track => track.stop()); return; }
@@ -178,16 +182,16 @@ start.addEventListener('click', async () => {
     if (activeSession !== session) return;
     starting = false;
     lastScan = 0;
-    scanStatus.textContent = 'Scanning for a QR code…';
+    QrI18n.set(scanStatus, 'scanning');
     frameRequest = requestAnimationFrame(scanFrame);
   } catch (_) {
     if (activeSession !== session) return;
     stopCamera();
-    scanStatus.textContent = 'Could not start the camera. Check permission and try again.';
+    QrI18n.set(scanStatus, 'cameraStartFailed');
   }
 });
-stop.addEventListener('click', () => { stopCamera(); scanStatus.textContent = 'Camera stopped.'; });
+stop.addEventListener('click', () => { stopCamera(); QrI18n.set(scanStatus, 'cameraStopped'); });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (stream || starting)) { stopCamera(); scanStatus.textContent = 'Camera stopped. Select Start camera to scan again.'; }
+  if (document.hidden && (stream || starting)) { stopCamera(); QrI18n.set(scanStatus, 'cameraStoppedHidden'); }
 });
 window.addEventListener('pagehide', stopCamera);

@@ -1,4 +1,4 @@
-# Dynamic QR Code
+# QR Studio
 
 A browser-only static QR generator, dynamic QR generator, and web scanner. There is no backend, database, account, or attendance integration. QR generation and scanning happen on the device; scanned data is displayed locally and links are not opened automatically.
 
@@ -26,9 +26,11 @@ The **Border animation** section offers 30 effects grouped into classic, beam, l
 
 The three app pages can be installed to a home screen (`manifest.webmanifest`, standalone display, 192/512 and maskable PNG icons in `assets/icons/`). A project-scoped service worker (`sw.js`) precaches the app shell, so generating and scanning work without a connection after the first online visit; an uncached page shows `offline.html`. The service worker needs HTTPS or localhost. Old `universal-qr.html` links redirect to the home page and keep their query and fragment. The interface follows your system light or dark appearance.
 
+Use the footer to choose English, Simplified Chinese, or Malay. QR Studio remembers your choice in this browser and uses the browser's preferred languages by default. Use `?lang=en`, `?lang=zh`, or `?lang=ms` to override the saved choice for a visit.
+
 The footer shows the version and a **Check updates** button. The app also checks on load and when the tab becomes visible again, with at least a minute between automatic checks in the same tab. A ready update applies automatically and reloads the page once. Each tab keeps its current page while it has a draft, changed settings, a generated static QR, a custom or removed logo, an open camera, or a scan result. Clear or restore the work to its defaults, or navigate away, to move to the new release. The first install keeps the current page open.
 
-The active worker serves precached pages and assets from the same release. Bump `APP_VERSION` in `version.js` on every release to give the worker a new cache. Add new app assets to `PRECACHE` in `sw.js` and to `tools/package-site.sh`. Run `node tests/test_pwa.js` to check that the precached files are published. Regenerate the icons with `node tools/make-icons.js`.
+The active worker serves precached pages and assets from the same release. Bump `APP_VERSION` in `version.js` on every release to give the worker a new cache. Use fresh query strings for changed assets in the page and precache URLs. Add new app assets to `PRECACHE` in `sw.js` and to `tools/package-site.sh`. Run `node tests/test_pwa.js` to check that the precached files are published. Regenerate the icons with `node tools/make-icons.js`.
 
 The viewport is locked at scale 1 (no pinch or double-tap zoom) like a native app. This fails WCAG 1.4.4 for low-vision users; controls are at least 44px high to compensate. Real iOS pinch behaviour is unverified here, as it was only checked in desktop Chrome.
 
@@ -46,13 +48,13 @@ For a clearer camera image, display the QR at a useful size, use a dark foregrou
 
 ## Checks
 
-Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_mask_rotation.js`, `node tests/test_universal_qr.js`, `node tests/test_qr_dot_motion.js`, and `node tests/test_qr_scanner.js`, and `node tests/test_pwa.js`. The test-only QR libraries retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`; the licences of the code compiled into the WASM are listed in `rust-demo/PROVENANCE.md`.
+Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_mask_rotation.js`, `node tests/test_universal_qr.js`, `node tests/test_qr_dot_motion.js`, `node tests/test_qr_scanner.js`, `node tests/test_pwa.js`, and `node tests/test_i18n.js`. The test-only QR libraries retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`; the licences of the code compiled into the WASM are listed in `rust-demo/PROVENANCE.md`.
 
 ### Check a PWA upgrade in local Chrome
 
 1. Extract the previous release with `git archive origin/main | tar -x -C "$old_dir"`. Serve it on localhost and open it in Chrome. Wait for its service worker to control the page.
-2. Serve a copy of the current files at the same localhost address and path. On a clean 1.4.0 tab, use its existing **Check updates** and **Update now** buttons for this one-time upgrade, then confirm the new footer shows 1.5.0.
-3. Simulate the next release by changing only `APP_VERSION` in `version.js` in another temporary copy, for example to `1.5.1`. Open a second tab on 1.5.0, enter a draft, and switch the server to the bumped copy.
+2. Serve a copy of the current files at the same localhost address and path. On a clean 1.5.0 tab, use **Check updates** and confirm the page reloads once with version 1.6.0 in the footer.
+3. Simulate the next release by changing only `APP_VERSION` in `version.js` in another temporary copy, for example to `1.6.1`. Open a second tab on 1.6.0, enter a draft, and switch the server to the bumped copy.
 4. Return to the clean tab after its one-minute check interval. It should update and reload once. Verify the draft tab keeps its contents and its old page version. Select **Clear** in that tab and confirm it reloads once into the new version.
 
 ## Rust/WASM local demo

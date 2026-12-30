@@ -12,6 +12,7 @@ assert.ok(start >= 0 && end > start, 'mask lifecycle must be available');
 let now = 1000, nextTimer = 0, refreshes = 0, transitionsStopped = 0;
 const timers = new Map(), draws = [], handlers = {};
 const sandbox = {
+  QrI18n: require('../i18n.js'),
   document: { hidden: false }, performance: { now: () => now },
   maskMode: { value: 'rotate', addEventListener: (name, fn) => { handlers.mode = fn; } },
   maskCurrent: { textContent: '' }, nextMask: { addEventListener: (name, fn) => { handlers.next = fn; } },

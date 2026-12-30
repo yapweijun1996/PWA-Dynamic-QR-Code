@@ -1,6 +1,7 @@
 {
-  "name": "Dynamic QR Studio",
-  "short_name": "Dynamic QR",
+  "name": "QR Studio",
+  "short_name": "QR Studio",
+  "lang": "en",
   "description": "Browser-only static and dynamic QR generators and a QR scanner.",
   "id": "./",
   "start_url": "./index.html",
@@ -15,8 +16,8 @@
     { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Create a static QR code", "url": "index.html" },
-    { "name": "Create a dynamic QR code", "url": "dynamic.html" },
-    { "name": "Scan a QR code", "url": "qr-scanner.html" }
+    { "name": "Create a static QR code", "name_localized": { "zh": "创建静态二维码", "ms": "Cipta kod QR statik" }, "url": "index.html" },
+    { "name": "Create a dynamic QR code", "name_localized": { "zh": "创建动态二维码", "ms": "Cipta kod QR dinamik" }, "url": "dynamic.html" },
+    { "name": "Scan a QR code", "name_localized": { "zh": "扫描二维码", "ms": "Imbas kod QR" }, "url": "qr-scanner.html" }
   ]
 }

@@ -37,6 +37,7 @@ async function main() {
   const stream = { getTracks: () => [{ stop: () => { stopped++; } }] };
   const source = ['../qr-camera.js', '../rust-demo/demo.js'].map(file => fs.readFileSync(path.join(__dirname, file), 'utf8')).join('\n');
   vm.runInNewContext(source, {
+    QrI18n: require('../i18n.js'),
     document, window: { addEventListener() {} }, Worker: FakeWorker,
     navigator: { mediaDevices: { getUserMedia: async () => stream } },
     requestAnimationFrame: fn => { nextFrame = fn; return 1; }, cancelAnimationFrame() { nextFrame = null; },

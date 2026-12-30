@@ -177,6 +177,11 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .button{min-height:44px}
 .site-brand{min-height:44px}
 .site-footer a{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+.site-brand,.footer-brand{white-space:nowrap}
+.footer-brand{display:block;letter-spacing:0}
+.site-footer{flex-wrap:wrap}
+.language-choice{min-height:44px;padding:0 6px;border:1px solid var(--border);border-radius:8px;background:transparent;color:inherit;font:inherit;letter-spacing:0}
+#brand-input::placeholder{color:inherit;opacity:1}
 .text-button{min-height:44px;padding:0 4px}
 .upload-label{min-height:44px;align-items:center}
 .motion-options{gap:0 8px}
