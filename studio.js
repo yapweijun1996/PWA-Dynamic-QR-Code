@@ -86,12 +86,15 @@ const Studio = (() => {
 if (document.body.classList.contains('index') && window.visualViewport) {
   const view = window.visualViewport;
   const editor = document.getElementById('universal-form');
+  // Keep the viewport adjustments in the same-origin stylesheet.
+  const rules = document.querySelector('link[rel="stylesheet"]').sheet?.cssRules;
+  const viewport = Array.from(rules || []).find(rule => rule.selectorText === ':root')?.style;
   function fitEditor() {
     const compact = view.height < document.documentElement.clientHeight - 100 ||
       (view.height < 540 && editor.contains(document.activeElement));
     document.body.classList.toggle('typing', compact);
-    document.body.style.setProperty('--visible', view.height + 'px');
-    document.body.style.setProperty('--pan', view.offsetTop + 'px');
+    viewport?.setProperty('--visible', view.height + 'px');
+    viewport?.setProperty('--pan', view.offsetTop + 'px');
     const focused = document.activeElement;
     if (!compact || !focused.closest('#content-fields')) return;
     const field = focused.getBoundingClientRect(), box = editor.getBoundingClientRect();

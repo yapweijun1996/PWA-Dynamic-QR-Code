@@ -86,9 +86,70 @@ async function run() {
   check(find('#universal-status').textContent, 'missing validation');
   find('#universal-clear').click();
   check(qr.hidden && !actions() && !find('#universal-status').textContent, 'clear failed');
+  const choose = style => find('[name="art-style"][value="' + style + '"]').click();
+  const selected = () => find('[name="art-style"]:checked').value;
+  async function result() {
+    for (let i = 0; i < 250 && actions() !== 3; i++) await wait(40);
+    check(actions() === 3 && !qr.hidden, 'no preview ' + find('#universal-status').textContent);
+    const pixels = qr.getContext('2d').getImageData(0, 0, qr.width, qr.height);
+    return jsQR(pixels.data, qr.width, qr.height, { inversionAttempts: 'dontInvert' })?.data;
+  }
+  check(selected() === 'plain', 'Clear must restore Plain');
+  check([...doc.querySelectorAll('[name="art-style"]')].map(r => r.value).join() === 'plain,reed,petal,prism', 'art styles');
+  find('#types [data-type=text]').click();
+  for (const [size, text] of [[512, 'Hello 世界'], [1024, 'https://example.com/menu'], [2048, 'Menu · '.repeat(16) + '🍜']]) {
+    find('[name=size][value="' + size + '"]').click();
+    input('text', text);
+    for (const style of ['plain', 'reed', 'petal', 'prism']) {
+      choose(style);
+      const decoded = await result();
+      check(qr.width === size && selected() === style && decoded === text, size + ' ' + style + ' failed');
+    }
+  }
+  choose('plain');
+  find('[name=size][value="1024"]').click();
+  input('text', 'https://example.com/menu');
+  const expected = await result();
+  find('#use-logo').click();
+  for (let i = 0; i < 100 && !find('#correction-level').disabled; i++) await wait(20);
+  for (const style of ['reed', 'petal', 'prism']) {
+    choose(style);
+    check(await result() === expected && selected() === style, 'sample logo with ' + style);
+    check(find('#correction-level').disabled && find('#correction-level').value === 'H', 'logo correction');
+  }
+  find('#no-logo').click();
+  check(!find('#correction-level').disabled && find('#correction-level').value === 'M', 'restore correction');
+  choose('plain');
+  await result();
+
+  // Replace the detached preview's PNG with a real QR for a different payload.
+  // It must never reach the visible canvas, Save, Share or Copy.
+  const other = await new Promise(resolve => qr.toBlob(resolve));
+  input('text', 'A different message');
+  const proto = frame.contentWindow.HTMLCanvasElement.prototype;
+  const original = proto.toBlob;
+  let substituted = false;
+  proto.toBlob = function (callback, ...args) {
+    if (this === qr) return original.call(this, callback, ...args);
+    check(qr.hidden && !actions(), 'unchecked pixels visible or exportable');
+    substituted = true;
+    callback(other);
+  };
+  try {
+    choose('reed');
+    check(await result() === 'A different message', 'wrong PNG escaped');
+    check(substituted && selected() === 'plain' && find('#art-status').textContent, 'missing fallback');
+  } finally {
+    proto.toBlob = original;
+  }
+  choose('prism');
+  await wait(100);
+  find('#universal-clear').click();
+  await wait(500);
+  check(selected() === 'plain' && qr.hidden && !actions(), 'stale art after Clear');
 }
 frame.onload = () => run().then(() => {
-  statusNode.textContent = 'PASS · 24 live previews decoded, validation and layout checked';
+  statusNode.textContent = 'PASS · 24 live previews, art styles, logos, fallback, validation and layout checked';
 }, error => {
   statusNode.textContent = 'FAIL · ' + error.message;
   throw error;

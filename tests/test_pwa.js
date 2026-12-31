@@ -111,7 +111,10 @@ try {
     fs.readFileSync(path.join(root, 'rust-demo/vendor/unicode/LICENSE')),
     'the compiled Unicode data notice is published unchanged',
   );
-  for (const file of ['.git', 'tests', 'rust-demo/index.html', 'vendor/jsqr', 'vendor/qrcode-generator']) {
+  for (const file of ['vendor/jsqr/jsQR.js', 'vendor/jsqr/LICENSE']) {
+    assert.deepEqual(fs.readFileSync(path.join(site, file)), fs.readFileSync(path.join(root, file)), file);
+  }
+  for (const file of ['.git', 'tests', 'rust-demo/index.html', 'vendor/qrcode-generator']) {
     assert.ok(!fs.existsSync(path.join(site, file)), `${file} stays out of the published site`);
   }
 } finally {

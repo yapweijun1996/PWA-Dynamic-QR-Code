@@ -16,6 +16,7 @@ mkdir "$output"
 
 for file in \
     index.html dynamic.html universal-qr.html qr-scanner.html offline.html privacy.html \
+    qr-art.js art-check.js vendor/jsqr/jsQR.js vendor/jsqr/LICENSE \
     link-presets.js qr-encoder.js qr-generator.js universal-qr.js qr-camera.js qr-scanner.js \
     styles.css manifest.webmanifest sw.js version.js pwa.js studio.js i18n.js \
     assets/icons/apple-touch-icon.png assets/icons/icon-192.png \

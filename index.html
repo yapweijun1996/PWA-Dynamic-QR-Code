@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0d141b" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Create a static QR code for a link, message, contact, Wi-Fi network, and more in your browser." data-i18n-content="descCreate">
   <title data-i18n="titleCreate">Create · QR Studio</title>
-  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=2.0.1"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.0.1">
+  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=2.1.0"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=2.1.0">
 </head>
 <body class="index">
   <header class="site-header">
@@ -37,12 +37,21 @@
         <div id="content-fields"></div>
         <p id="universal-status" role="status"></p>
         <p id="universal-warning" role="status"></p>
-        <button type="button" class="row style-button" data-open="style" aria-haspopup="dialog"><i data-icon="palette"></i><span data-i18n="style">Style</span><span class="style-summary"><b></b><span id="size-label"></span></span><i data-icon="right"></i></button>
+        <button type="button" class="row style-button" data-open="style" aria-haspopup="dialog"><i data-icon="palette"></i><span data-i18n="style">Style</span><span class="style-summary"><b></b><span id="art-label"></span><span id="size-label"></span></span><i data-icon="right"></i></button>
       </div>
       <dialog id="style" aria-labelledby="style-title">
         <div class="sheet-head"><h2 id="style-title" data-i18n="style">Style</h2>
           <button type="button" class="circle" data-close aria-label="Close" data-i18n-aria-label="close"><i data-icon="close"></i></button>
         </div>
+        <fieldset class="art-options"><legend data-i18n="artStyle">Art style</legend>
+          <div>
+            <label class="shape-choice"><input type="radio" name="art-style" value="plain" checked><span class="shape-card"><canvas width="144" height="84" aria-hidden="true"></canvas><span data-i18n="artPlain">Plain</span></span></label>
+            <label class="shape-choice"><input type="radio" name="art-style" value="reed"><span class="shape-card"><canvas width="144" height="84" aria-hidden="true"></canvas><span data-i18n="artReed">Reed</span></span></label>
+            <label class="shape-choice"><input type="radio" name="art-style" value="petal"><span class="shape-card"><canvas width="144" height="84" aria-hidden="true"></canvas><span data-i18n="artPetal">Petal</span></span></label>
+            <label class="shape-choice"><input type="radio" name="art-style" value="prism"><span class="shape-card"><canvas width="144" height="84" aria-hidden="true"></canvas><span data-i18n="artPrism">Prism</span></span></label>
+          </div>
+          <p class="field-help" id="art-status" role="status"></p>
+        </fieldset>
         <fieldset id="universal-color" class="appearance-field"><legend data-i18n-text="qrColor">QR color</legend><div class="color-options">
                   <label class="color-choice"><input type="radio" name="qr-color" value="#183d32" checked><span class="color-swatch"></span><span data-i18n="forest">Forest</span></label>
                   <label class="color-choice"><input type="radio" name="qr-color" value="#111827"><span class="color-swatch"></span><span data-i18n="ink">Ink</span></label>
@@ -97,14 +106,15 @@
     <a class="row" href="privacy.html"><i data-icon="shield"></i><span data-i18n="privacy">Privacy</span><i data-icon="right"></i></a>
     <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status" data-i18n="version">Version</span><button type="button" class="pwa-link" data-pwa-check data-i18n="checkUpdates">Check updates</button></div>
   </dialog>
-  <script src="i18n.js?v=2.0.1"></script>
-  <script src="studio.js?v=2.0.1"></script>
+  <script src="i18n.js?v=2.1.0"></script>
+  <script src="studio.js?v=2.1.0"></script>
   <script src="rust-demo/engine-loader.js"></script>
   <script src="rust-demo/payload-request.js"></script>
   <script src="rust-demo/dot-plan.js"></script>
-  <script src="link-presets.js?v=2.0.1"></script>
-  <script src="qr-encoder.js?v=2.0.1"></script>
-  <script src="universal-qr.js?v=2.0.1"></script>
-<script src="version.js?v=2.0.1"></script><script src="pwa.js?v=2.0.1"></script>
+  <script src="link-presets.js?v=2.1.0"></script>
+  <script src="qr-encoder.js?v=2.1.0"></script>
+  <script src="qr-art.js?v=2.1.0"></script>
+  <script src="universal-qr.js?v=2.1.0"></script>
+<script src="version.js?v=2.1.0"></script><script src="pwa.js?v=2.1.0"></script>
 </body>
 </html>

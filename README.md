@@ -10,7 +10,9 @@ Open `index.html` to create a static QR code, `dynamic.html` to create a code th
 
 The preview updates as you type. On phones, the quick row keeps **Link**, **WhatsApp**, **Wi-Fi** and **More** within reach. When you choose another type, it appears beside **More**. Open **More** to see all 24 types, or use the grouped grid on desktop. Bare hostnames need a domain suffix, a port or localhost. Use a full HTTP(S) address for a single-label intranet host. **Clear** resets both content and style.
 
-Open **Style** to change color, PNG dimensions (512, 1024 or 2048 pixels), logo, error correction or mask. A logo requires high error correction and can reduce readability. Test the result before sharing. **Save** downloads the PNG. **Share** and **Copy** use native image APIs when available, with the image menu as a fallback.
+Open **Style** to choose Plain (default), Reed, Petal or Prism and change color, PNG dimensions (512, 1024 or 2048 pixels), logo, error correction or mask. A logo requires high error correction and can reduce readability. Test the result before sharing. **Save** downloads the PNG. **Share** and **Copy** use native image APIs when available, with the image menu as a fallback.
+
+Art is drawn locally. Before showing or sharing a styled code, Create reads the final PNG in a worker and compares the decoded bytes with the encoded payload. The scanner engine checks the image at up to 640 px (its frame limit) and at 236 px (384 px for dense grids). For larger images the bundled jsQR decoder also checks the original 1024 or 2048 px PNG. If a check fails, Create switches to Plain and removes any unverified logo. Test printed codes with the intended devices.
 
 | Picker group | QR types |
 | --- | --- |
@@ -74,7 +76,7 @@ For a clearer camera image, display the QR at a useful size, use a dark foregrou
 
 ## Checks
 
-For browser regression checks, serve the repository locally and open `tests/studio.html`. It decodes all 24 live previews and checks the picker order, validation, destination previews and phone layout. Run the full Node suite with `for test in tests/test_*.js; do node "$test" || exit 1; done`. Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_mask_rotation.js`, `node tests/test_universal_qr.js`, `node tests/test_qr_dot_motion.js`, `node tests/test_qr_scanner.js`, `node tests/test_pwa.js`, and `node tests/test_i18n.js`. The test-only QR libraries retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`; the licences of the code compiled into the WASM are listed in `rust-demo/PROVENANCE.md`.
+For browser regression checks, serve the repository locally and open `tests/studio.html`. It decodes all 24 live previews, tests the art styles, logos and fallback, and checks the picker order, validation, destination previews and phone layout. Run the full Node suite with `for test in tests/test_*.js; do node "$test" || exit 1; done`. Run the focused checks with `node tests/test_qr_generator.js`, `node tests/test_qr_mask_rotation.js`, `node tests/test_universal_qr.js`, `node tests/test_qr_dot_motion.js`, `node tests/test_qr_scanner.js`, `node tests/test_pwa.js`, and `node tests/test_i18n.js`. The bundled jsQR decoder and test-only QR generator retain their respective licenses in `vendor/qrcode-generator/LICENSE` and `vendor/jsqr/LICENSE`; the licences of the code compiled into the WASM are listed in `rust-demo/PROVENANCE.md`.
 
 ### Check a PWA upgrade in local Chrome
 
