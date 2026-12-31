@@ -27,6 +27,22 @@ for (const page of appPages) {
   assert.ok(html.includes(`href="${assetUrl('styles.css')}"`), `${page}: updated stylesheet`);
 }
 
+const create = read('index.html');
+assert.doesNotMatch(create, /<select[^>]*id="content-type"|type="submit"/);
+assert.match(create, /id="content-type" role="group"/);
+assert.match(create, /data-open="types"/);
+assert.match(create, /data-open="style"/);
+assert.ok(create.includes(assetUrl('link-presets.js')) &&
+  create.indexOf(assetUrl('link-presets.js')) < create.indexOf(assetUrl('qr-encoder.js')), 'link presets load before the encoder');
+for (const id of ['download', 'share', 'copy-image']) {
+  assert.ok(create.includes('id="universal-' + id + '" disabled'), id + ' starts disabled');
+}
+for (const page of [...appPages, 'privacy.html', 'offline.html']) {
+  const html = read(page);
+  assert.ok(html.includes(assetUrl('studio.js')), page + ' loads the shared navigation and sheets');
+  assert.doesNotMatch(html, /[✳↗↻↓⌗]/);
+}
+
 assert.doesNotMatch(read('styles.css'), /\.pwa-update/);
 assert.ok(read('dynamic.html').includes(`<script src="${assetUrl('qr-generator.js')}"></script>`));
 
@@ -126,7 +142,11 @@ async function checkUpdates() {
     };
     document.readyState = readyState;
     document.getElementById = () => ({ querySelector: selector => selector === '[data-pwa-check]' ? button : version });
-    document.querySelector = selector => selector === '[data-language]' ? controls.find(control => control.languageChoice) : tab.localWork;
+    document.querySelector = selector => {
+      if (selector === '[data-language]') return controls.find(control => control.languageChoice);
+      if (selector.includes('[aria-pressed="true"]')) return tab.pressed && selector.includes(tab.pressed);
+      return tab.localWork;
+    };
     document.querySelectorAll = selector => selector === 'input, select, textarea' ? controls : [];
     vm.runInNewContext(source, {
       QrI18n: require('../i18n.js'), self: { APP_VERSION: release }, document, window, navigator: { serviceWorker },
@@ -197,6 +217,16 @@ async function checkUpdates() {
   clean.localWork = true;
   clean.activate(next);
   assert.equal(clean.reloads, 0, 'work entered during activation also blocks the reload');
+
+  for (const selector of ['#content-type', '#use-logo']) {
+    const styled = await open(old);
+    styled.pressed = selector;
+    styled.activate(next);
+    assert.equal(styled.reloads, 0, selector + ' protects a changed choice before content is entered');
+    styled.pressed = null;
+    fire(styled.document, 'click');
+    assert.equal(styled.reloads, 1, selector + ' restored to default allows one reload');
+  }
 
   const languageChoice = { ...choice, value: 'ms', languageChoice: true };
   const booting = await open(old, next, [languageChoice], 'interactive');

@@ -1,0 +1,97 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>QR Studio browser checks</title>
+<pre role="status">Running…</pre>
+<iframe title="Create" width="375" height="667"></iframe>
+<script src="../vendor/jsqr/jsQR.js"></script>
+<script>
+'use strict';
+// Serve the project root on localhost and open tests/studio.html. Exercise the real DOM,
+// WASM encoder and canvas, with a separate decoder. This page stays out of the package.
+const statusNode = document.querySelector('pre');
+const frame = document.querySelector('iframe');
+const samples = {
+  url: [{ url: 'example.com/menu' }, 'https://example.com/menu'],
+  text: [{ text: 'Hello 世界' }, 'Hello 世界'],
+  wifi: [{ ssid: 'Office', password: 'password' }, 'WIFI:T:WPA;S:Office;P:password;;'],
+  vcard: [{ name: 'Asha' }, /^BEGIN:VCARD\r\n[^]*FN:Asha\r\n[^]*END:VCARD/],
+  email: [{ email: 'a@example.com', subject: 'Hi' }, 'mailto:a@example.com?subject=Hi'],
+  phone: [{ phone: '+65 1234 5678' }, 'tel:+6512345678'],
+  sms: [{ phone: '+6512345678', message: 'Hi' }, 'sms:+6512345678?body=Hi'],
+  whatsapp: [{ phone: '+6512345678', message: 'Hi' }, 'https://wa.me/6512345678?text=Hi'],
+  telegram: [{ handle: '@sunday_cafe', message: 'Hello!' }, 'https://t.me/sunday_cafe?text=Hello!'],
+  instagram: [{ handle: 'sunday.cafe' }, 'https://www.instagram.com/sunday.cafe/'],
+  facebook: [{ handle: 'SundayCafe' }, 'https://www.facebook.com/SundayCafe'],
+  youtube: [{ handle: '@週日' }, 'https://www.youtube.com/@%E9%80%B1%E6%97%A5'],
+  tiktok: [{ handle: 'sunday.cafe' }, 'https://www.tiktok.com/@sunday.cafe'],
+  linkedin: [{ handle: 'sunday-cafe', kind: 'company' }, 'https://www.linkedin.com/company/sunday-cafe'],
+  xiaohongshu: [{ url: '分享 https://xhslink.com/a/cafe?ref=abc，打开小红书' }, 'https://xhslink.com/a/cafe?ref=abc'],
+  shopee: [{ url: 'https://s.shopee.com.my/xyz?ref=a+b' }, 'https://s.shopee.com.my/xyz?ref=a+b'],
+  lazada: [{ url: 'https://s.lazada.sg/s.abcd' }, 'https://s.lazada.sg/s.abcd'],
+  maps: [{ query: 'Cafe, KL', placeId: 'ChIJ_AB' }, 'https://www.google.com/maps/search/?api=1&query=Cafe%2C%20KL&query_place_id=ChIJ_AB'],
+  review: [{ url: 'https://g.page/r/AbC/review' }, 'https://g.page/r/AbC/review'],
+  location: [{ latitude: '1', longitude: '100' }, 'geo:1,100'],
+  event: [{ title: 'Meeting', start: '2027-12-10T09:00', end: '2027-12-10T10:00' },
+    /^BEGIN:VCALENDAR\r\n[^]*SUMMARY:Meeting\r\n[^]*END:VCALENDAR/],
+  number: [{ number: '001234' }, '001234'],
+  json: [{ json: '{"a":1}' }, '{"a":1}'],
+  xml: [{ xml: '<item>Hi</item>' }, '<item>Hi</item>'],
+};
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+}
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function run() {
+  const doc = frame.contentDocument;
+  const find = selector => doc.querySelector(selector);
+  const qr = find('#universal-canvas');
+  const input = (name, value) => {
+    const field = find('#content-fields [name="' + name + '"]');
+    field.value = value;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const actions = () => doc.querySelectorAll('.result-actions button:enabled').length;
+  check(find('form').scrollHeight <= find('form').clientHeight + 1, 'common form needs scrolling');
+  check(doc.querySelectorAll('#types [data-type]').length === Object.keys(samples).length, 'missing type');
+  const groups = [...doc.querySelectorAll('#types section')].map(group =>
+    [...group.querySelectorAll('button')].map(button => button.dataset.type).join(' '));
+  check(groups.join('|') === 'whatsapp phone sms email vcard telegram|instagram facebook youtube tiktok linkedin xiaohongshu|shopee lazada maps review location event|url text wifi number json xml', 'picker order');
+  for (const [type, [fields, expected]] of Object.entries(samples)) {
+    find('[data-open="types"]').click();
+    find('#types [data-type="' + type + '"]').click();
+    check(qr.hidden && !actions(), type + ' retained old code');
+    const quick = [...doc.querySelectorAll('#content-type > button')].filter(b => b.offsetWidth).map(b => b.dataset.type || 'more');
+    check(quick.join(' ') === ['url', 'whatsapp', 'wifi', type, 'more'].filter((v, i, a) => a.indexOf(v) === i).join(' '), 'quick row for ' + type);
+    for (const [name, value] of Object.entries(fields)) input(name, value);
+    for (let i = 0; i < 100 && actions() < 3; i++) await wait(50);
+    check(!qr.hidden && actions() === 3, type + ' did not generate');
+    const { width, height } = qr;
+    const pixels = qr.getContext('2d').getImageData(0, 0, width, height);
+    const text = jsQR(pixels.data, width, height)?.data;
+    check(typeof expected === 'string' ? text === expected : expected.test(text), type + ' payload mismatch');
+    const preview = find('#link-preview');
+    if (preview) {
+      check(preview.textContent === text, type + ' preview mismatch');
+      input(Object.keys(fields)[0], 'https://user@invalid.example/fake');
+      await wait(50);
+      check(!preview.textContent && qr.hidden && !actions(), type + ' retained invalid code');
+    }
+    check(doc.documentElement.scrollWidth <= frame.clientWidth, type + ' overflows');
+    check(find('form').getBoundingClientRect().bottom <= find('.output').getBoundingClientRect().top + 1, type + ' covered by actions');
+    check(find('.output').getBoundingClientRect().bottom <= find('nav').getBoundingClientRect().top + 1, type + ' covered by tabs');
+  }
+  input('xml', '<item>');
+  check(qr.hidden && !actions() && !find('#universal-status').textContent, 'invalid input or premature error');
+  await wait(1100);
+  check(find('#universal-status').textContent, 'missing validation');
+  find('#universal-clear').click();
+  check(qr.hidden && !actions() && !find('#universal-status').textContent, 'clear failed');
+}
+frame.onload = () => run().then(() => {
+  statusNode.textContent = 'PASS · 24 live previews decoded, validation and layout checked';
+}, error => {
+  statusNode.textContent = 'FAIL · ' + error.message;
+  throw error;
+});
+frame.src = '../index.html?lang=en';
+</script>

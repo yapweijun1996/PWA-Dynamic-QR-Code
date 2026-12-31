@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { dictionaries, preferred } = require('../i18n.js');
-const { UNIVERSAL_TYPES } = require('../universal-qr.js');
+const { UNIVERSAL_TYPES, TYPE_LABELS, TYPE_GROUPS, QUICK_TYPES } = require('../universal-qr.js');
 
 const keys = Object.keys(dictionaries.en).sort();
 assert.deepEqual(Object.keys(dictionaries).sort(), ['en', 'ms', 'zh']);
@@ -27,9 +27,16 @@ for (const page of pages) {
   }
 }
 
+assert.deepEqual(Object.keys(TYPE_LABELS).sort(), Object.keys(UNIVERSAL_TYPES).sort(), 'every type has a chooser button');
+assert.deepEqual(Object.values(TYPE_GROUPS).flat().sort(), Object.keys(TYPE_LABELS).sort(), 'one group per type');
+assert.deepEqual(QUICK_TYPES, ['url', 'whatsapp', 'wifi']);
+for (const key of [...Object.keys(TYPE_GROUPS), ...Object.values(TYPE_LABELS)]) {
+  assert.ok(Object.hasOwn(dictionaries.en, key), 'translated type label ' + key);
+}
+
 for (const { fields } of Object.values(UNIVERSAL_TYPES)) {
   for (const field of fields) {
-    const fieldKeys = [field.label, field.placeholder, ...(field.options || []).map(option => option[1])];
+    const fieldKeys = [field.label, field.placeholder, field.hint, ...(field.options || []).map(option => option[1])];
     for (const key of fieldKeys.filter(Boolean)) {
       assert.ok(Object.hasOwn(dictionaries.en, key), `generated field ${field.name}: unknown translation key ${key}`);
     }

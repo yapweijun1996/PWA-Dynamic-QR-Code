@@ -1,0 +1,9 @@
+# Changelog
+
+## 2.0.0
+
+- The Create page now groups 24 QR types under Contact, Social, Business and Basic. Phones keep Link, WhatsApp, Wi-Fi and More in the quick row alongside the selected type. Desktop shows the full picker beside the preview.
+- Added Telegram, Instagram, Facebook, YouTube, TikTok and LinkedIn. Enter a handle or paste a link to check the destination before sharing.
+- Added Xiaohongshu, Shopee, Lazada, Google Maps place and Google review. Xiaohongshu accepts share text. Maps also accepts an address or place name with an optional Place ID.
+- Added neutral SVG icons and localized labels, hints and errors in English, Simplified Chinese and Malay.
+- The new presets check HTTPS destinations on device, preserve copied query strings and clear the previous code on invalid input. They work offline once cached.

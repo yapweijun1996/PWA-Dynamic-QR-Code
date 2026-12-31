@@ -19,6 +19,8 @@
   function hasUnsavedInput() {
     // Stop is enabled while opening or using the camera. Dynamic codes refresh on their own.
     if (document.querySelector('#universal-canvas:not([hidden]), #scan-result:not([hidden]), #stop:enabled, #qr-logo[data-custom-logo]')) return true;
+    // The type and sample image choices use pressed buttons.
+    if (document.querySelector('#use-logo[aria-pressed="true"], #content-type [aria-pressed="true"]:not([data-type="url"])')) return true;
     return Array.from(document.querySelectorAll('input, select, textarea')).some(control => {
       if (control === languageChoice) return false;
       if (control.type === 'checkbox' || control.type === 'radio') return control.checked !== control.defaultChecked;

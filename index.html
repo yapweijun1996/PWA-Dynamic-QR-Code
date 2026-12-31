@@ -3,67 +3,108 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f7f2">
-  <meta name="theme-color" content="#15211c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f1f7f7">
+  <meta name="theme-color" content="#0d141b" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Create a static QR code for a link, message, contact, Wi-Fi network, and more in your browser." data-i18n-content="descCreate">
   <title data-i18n="titleCreate">Create · QR Studio</title>
-  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=1.7.0"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=1.7.0">
+  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=2.0.0"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=2.0.0">
 </head>
-<body>
+<body class="index">
   <header class="site-header">
-    <a class="site-brand" href="index.html" aria-label="QR Studio home" data-i18n-aria-label="home"><img src="assets/sample-logo.svg" alt="" width="38" height="38"><span>QR Studio</span></a>
-    <nav aria-label="Main navigation" data-i18n-aria-label="navigation"><a href="index.html" aria-current="page" data-i18n="create">Create</a><a href="dynamic.html" data-i18n="dynamic">Rotating QR</a><a href="qr-scanner.html" data-i18n="scan">Scan</a></nav>
-    <span class="local-badge" data-i18n="browserOnly">Browser only</span>
+    <a class="site-brand" href="index.html" aria-label="QR Studio home" data-i18n-aria-label="home"><i data-icon="qr"></i>QR Studio</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="navigation">
+      <a href="index.html" aria-current="page"><i data-icon="create"></i><span data-i18n="create">Create</span></a>
+      <a href="dynamic.html"><i data-icon="rotate"></i><span data-i18n="dynamic">Rotating QR</span></a>
+      <a href="qr-scanner.html"><i data-icon="scan"></i><span data-i18n="scan">Scan</span></a>
+    </nav>
+    <a class="local" href="privacy.html"><i data-icon="shield"></i><span data-i18n="onDevice">On device</span></a>
+    <button type="button" class="circle" data-open="preferences" aria-haspopup="dialog" data-i18n-aria-label="settings" aria-label="Settings"><i data-icon="sliders"></i></button>
   </header>
-  <main class="workspace create-workspace">
-    <div class="studio-grid universal-grid">
-      <section class="settings-card" aria-labelledby="universal-content-heading">
-        <div class="settings-heading"><span class="section-kicker" data-i18n="createKicker">CREATE YOUR CODE</span><h1 id="universal-content-heading" data-i18n-text="shareHeading">What will you share<span data-i18n="shareQuestion">?</span></h1><p data-i18n="createLocal">Made on your device. No sign-in.</p></div>
-        <form id="universal-form" class="universal-form">
-          <label class="field" data-i18n-text="qrType">QR type<select id="content-type" name="type">
-            <optgroup label="Basic" data-i18n-label="groupBasic"><option value="url" data-i18n="url">Website URL</option><option value="text" data-i18n="plainText">Plain text</option><option value="number" data-i18n="number">Number</option><option value="json" data-i18n="json">JSON</option><option value="xml" data-i18n="xml">XML</option></optgroup>
-            <optgroup label="Communication" data-i18n-label="groupCommunication"><option value="email" data-i18n="email">Email</option><option value="phone" data-i18n="phoneCall">Phone call</option><option value="sms" data-i18n="sms">SMS</option><option value="whatsapp" data-i18n="whatsapp">WhatsApp</option></optgroup>
-            <optgroup label="Contact &amp; network" data-i18n-label="groupContact"><option value="vcard" data-i18n="vcard">Contact (vCard)</option><option value="wifi" data-i18n="wifi">Wi-Fi</option></optgroup>
-            <optgroup label="Location &amp; events" data-i18n-label="groupLocation"><option value="location" data-i18n="gps">GPS location</option><option value="event" data-i18n="event">Calendar event</option></optgroup>
-          </select></label>
-          <div id="content-fields" class="universal-fields"></div>
-          <details class="universal-advanced"><summary data-i18n="advanced">Advanced options</summary>
-            <label class="field" data-i18n-text="qrColor">QR color<select id="universal-color"><option value="#183d32" data-i18n="forestGreen">Forest green</option><option value="#111827" data-i18n="black">Black</option><option value="#173a70" data-i18n="navy">Navy blue</option><option value="#532652" data-i18n="plum">Plum</option></select></label>
-            <label class="field" data-i18n-text="correction">Error correction<select id="correction-level"><option value="M" data-i18n="medium">Medium · recommended</option><option value="L" data-i18n="low">Low · less dense</option><option value="Q" data-i18n="quartile">Quartile</option><option value="H" data-i18n="high">High · more dense</option></select></label>
-            <label class="field" data-i18n-text="maskPattern">Mask pattern<select id="universal-mask"><option value="auto" data-i18n="maskAutoShort">Auto · recommended</option><option value="rotate" data-i18n="maskRotateStatic">Rotate every 4 seconds</option><option value="0" data-i18n="maskNumber" data-i18n-n="0">Mask 0</option><option value="1" data-i18n="maskNumber" data-i18n-n="1">Mask 1</option><option value="2" data-i18n="maskNumber" data-i18n-n="2">Mask 2</option><option value="3" data-i18n="maskNumber" data-i18n-n="3">Mask 3</option><option value="4" data-i18n="maskNumber" data-i18n-n="4">Mask 4</option><option value="5" data-i18n="maskNumber" data-i18n-n="5">Mask 5</option><option value="6" data-i18n="maskNumber" data-i18n-n="6">Mask 6</option><option value="7" data-i18n="maskNumber" data-i18n-n="7">Mask 7</option></select></label>
-            <p class="field-help" data-i18n="staticMaskHelp">Mask rotation changes the pattern, not the content. It does not make the code expire or prevent copying.</p>
-          </details>
-          <div class="universal-actions"><button class="button button-primary" type="submit" data-i18n="generate">Generate QR</button><button class="button button-secondary" id="universal-clear" type="button" data-i18n="clear">Clear</button></div>
-          <p class="universal-note" data-i18n-text="publicContent"><span aria-hidden="true">✳</span> QR codes contain the information you enter. Anyone who scans one can read it.</p>
-        </form>
-      </section>
-      <section class="preview-card" aria-labelledby="universal-preview-heading">
-        <div class="card-top"><div><span class="section-kicker" data-i18n="yourQr">YOUR QR CODE</span><h2 id="universal-preview-heading" data-i18n="readyHeading">Ready when you are</h2></div><span class="live-pill" data-i18n="localOnly">Local only</span></div>
-        <div class="qr-stage"><div class="qr-paper universal-paper">
-          <svg class="flow-border" data-flow-style="classic" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect class="flow-border-track" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-one" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/></svg>
-          <div class="brand-name" data-i18n="madeToShare">Made to share</div>
-          <div class="qr-frame universal-frame"><canvas id="universal-canvas" width="360" height="360" role="img" aria-label="Generated QR code" hidden data-i18n-aria-label="generatedQr"></canvas><div id="universal-placeholder" class="universal-placeholder"><span aria-hidden="true">⌗</span><strong data-i18n="qrPlaceholder">Your QR appears here</strong><small data-i18n="qrPlaceholderHelp">Choose a type and add your content.</small></div></div>
-          <div class="paper-footer" data-i18n-text="madeOnDevice"><span></span> MADE ON YOUR DEVICE <span></span></div>
-        </div></div>
-        <div class="universal-preview-footer"><div><strong id="universal-status" role="status" tabindex="-1" data-i18n="enterContent">Enter your content, then select Generate QR.</strong><small id="universal-info"></small></div><div class="result-actions">
-          <button id="universal-download" class="button button-secondary" type="button" disabled data-i18n="download">Download PNG ↓</button>
-          <button id="universal-share" class="button button-secondary" type="button" hidden data-i18n="shareImage">Share</button>
-          <button id="universal-copy-image" class="button button-secondary" type="button" hidden data-i18n="copyImage">Copy image</button>
-        </div></div>
-        <p id="universal-action-status" class="action-feedback" role="status"></p>
-        <p id="universal-warning" class="universal-warning" role="status"></p>
-      </section>
+  <main class="create-workspace">
+    <section class="stage" aria-label="Generated QR code" data-i18n-aria-label="generatedQr">
+      <div id="universal-placeholder" class="finder"><i data-icon="qr"></i><span data-i18n="qrPlaceholder">Your QR appears here</span></div>
+      <canvas id="universal-canvas" role="img" aria-label="Generated QR code" data-i18n-aria-label="generatedQr" hidden></canvas>
+      <span id="ready" role="status" class="visually-hidden"></span>
+    </section>
+    <form id="universal-form" novalidate>
+      <h1 data-i18n="createQr">Create a QR code</h1>
+      <div id="content-type" role="group" aria-label="QR type" data-i18n-aria-label="qrType">
+        <button type="button" class="type-choice" data-open="types" aria-haspopup="dialog"><i data-icon="more"></i><span data-i18n="more">More</span></button>
+      </div>
+      <div class="form-body">
+        <button type="button" class="text-button" id="universal-clear"><i data-icon="rotate"></i><span data-i18n="clear">Clear</span></button>
+        <div id="content-fields"></div>
+        <p id="universal-status" role="status"></p>
+        <p id="universal-warning" role="status"></p>
+        <button type="button" class="row style-button" data-open="style" aria-haspopup="dialog"><i data-icon="palette"></i><span data-i18n="style">Style</span><span class="style-summary"><b></b><span id="size-label"></span></span><i data-icon="right"></i></button>
+      </div>
+      <dialog id="style" aria-labelledby="style-title">
+        <div class="sheet-head"><h2 id="style-title" data-i18n="style">Style</h2>
+          <button type="button" class="circle" data-close aria-label="Close" data-i18n-aria-label="close"><i data-icon="close"></i></button>
+        </div>
+        <fieldset id="universal-color" class="appearance-field"><legend data-i18n-text="qrColor">QR color</legend><div class="color-options">
+                  <label class="color-choice"><input type="radio" name="qr-color" value="#183d32" checked><span class="color-swatch" style="--swatch:#183d32"></span><span data-i18n="forest">Forest</span></label>
+                  <label class="color-choice"><input type="radio" name="qr-color" value="#111827"><span class="color-swatch" style="--swatch:#111827"></span><span data-i18n="ink">Ink</span></label>
+                  <label class="color-choice"><input type="radio" name="qr-color" value="#173a70"><span class="color-swatch" style="--swatch:#173a70"></span><span data-i18n="midnight">Midnight</span></label>
+                  <label class="color-choice"><input type="radio" name="qr-color" value="#532652"><span class="color-swatch" style="--swatch:#532652"></span><span data-i18n="plum">Plum</span></label>
+                </div></fieldset>
+        <fieldset class="sizes"><legend data-i18n="pngSize">PNG size</legend>
+          <div><label><input type="radio" name="size" value="512"><span>512 px</span></label><label><input type="radio" name="size" value="1024" checked><span>1024 px</span></label><label><input type="radio" name="size" value="2048"><span>2048 px</span></label></div>
+        </fieldset>
+        <fieldset class="logo-options"><legend data-i18n="centerLogo">Center logo</legend>
+          <div class="logo-actions">
+            <button type="button" class="button" id="no-logo" aria-pressed="true" data-i18n="none">None</button>
+            <button type="button" class="button" id="use-logo" aria-pressed="false"><img src="assets/sample-logo.svg" width="22" height="22" alt=""><span data-i18n="sample">Sample</span></button>
+            <label class="button upload-label"><i data-icon="image"></i><span data-i18n="upload">Upload</span><input type="file" id="static-logo" accept="image/png,image/jpeg,image/webp"></label>
+          </div>
+          <p class="field-help" id="logo-status" role="status" data-i18n="staticLogoHint">Logos use high error correction.</p>
+        </fieldset>
+        <details><summary><span data-i18n="advanced">Advanced options</span><i data-icon="right"></i></summary>
+          <label class="field" data-i18n-text="correction">Error correction<select id="correction-level"><option value="M" data-i18n="medium">Medium · recommended</option><option value="L" data-i18n="low">Low · less dense</option><option value="Q" data-i18n="quartile">Quartile</option><option value="H" data-i18n="high">High · more dense</option></select></label>
+                <label class="field" data-i18n-text="maskPattern">Mask pattern<select id="universal-mask"><option value="auto" data-i18n="maskAutoShort">Auto · recommended</option><option value="rotate" data-i18n="maskRotateStatic">Rotate every 4 seconds</option><option value="0" data-i18n="maskNumber" data-i18n-n="0">Mask 0</option><option value="1" data-i18n="maskNumber" data-i18n-n="1">Mask 1</option><option value="2" data-i18n="maskNumber" data-i18n-n="2">Mask 2</option><option value="3" data-i18n="maskNumber" data-i18n-n="3">Mask 3</option><option value="4" data-i18n="maskNumber" data-i18n-n="4">Mask 4</option><option value="5" data-i18n="maskNumber" data-i18n-n="5">Mask 5</option><option value="6" data-i18n="maskNumber" data-i18n-n="6">Mask 6</option><option value="7" data-i18n="maskNumber" data-i18n-n="7">Mask 7</option></select></label>
+                <p class="field-help" data-i18n="staticMaskHelp">Mask rotation changes the pattern, not the content. It does not make the code expire or prevent copying.</p>
+          <p id="universal-info" class="field-help"></p>
+        </details>
+      </dialog>
+    </form>
+    <div class="output">
+      <p id="universal-action-status" role="status"></p>
+      <div class="result-actions">
+        <button type="button" class="button primary" id="universal-download" disabled><i data-icon="save"></i><span data-i18n="save">Save</span></button>
+        <button type="button" class="button" id="universal-share" disabled><i data-icon="share"></i><span data-i18n="shareImage">Share</span></button>
+        <button type="button" class="button" id="universal-copy-image" disabled><i data-icon="copy"></i><span data-i18n="copy">Copy</span></button>
+      </div>
     </div>
-    <footer class="site-footer"><span data-i18n-text="privateDesign"><b class="footer-brand">QR Studio</b> PRIVATE BY DESIGN <span aria-hidden="true">✳</span></span><a href="privacy.html" data-i18n="privacy">Privacy</a><a href="qr-scanner.html" data-i18n="openWebScanner">Open web scanner</a><select class="language-choice" data-language data-i18n-aria-label="language" aria-label="Language"><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="ms" lang="ms">Bahasa Melayu</option></select></footer>
-    <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status" data-i18n="version">Version</span><button type="button" class="pwa-link" data-pwa-check data-i18n="checkUpdates">Check updates</button></div>
   </main>
-  <script src="i18n.js?v=1.7.0"></script>
+  <dialog id="types" aria-labelledby="types-title">
+    <div class="sheet-head"><h2 id="types-title" data-i18n="qrType">QR type</h2>
+      <button type="button" class="circle" data-close aria-label="Close" data-i18n-aria-label="close"><i data-icon="close"></i></button>
+    </div>
+    <div class="type-grid"></div>
+  </dialog>
+  <dialog id="image-actions" aria-labelledby="image-actions-title">
+    <div class="sheet-head"><h2 id="image-actions-title" data-i18n="generatedQr">QR image</h2>
+      <button type="button" class="circle" data-close aria-label="Close" data-i18n-aria-label="close"><i data-icon="close"></i></button>
+    </div>
+    <img id="image-output" alt="QR" data-i18n-alt="generatedQr"><p class="field-help" data-i18n="imageHelp">Use the image menu to copy or share.</p>
+  </dialog>
+  <dialog id="preferences" aria-labelledby="preferences-title">
+    <div class="sheet-head"><h2 id="preferences-title" data-i18n="settings">Settings</h2>
+      <button type="button" class="circle" data-close aria-label="Close" data-i18n-aria-label="close"><i data-icon="close"></i></button>
+    </div>
+    <label class="field" data-i18n-text="language">Language<select class="language-choice" data-language data-i18n-aria-label="language" aria-label="Language"><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="ms" lang="ms">Bahasa Melayu</option></select></label>
+    <a class="row" href="privacy.html"><i data-icon="shield"></i><span data-i18n="privacy">Privacy</span><i data-icon="right"></i></a>
+    <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status" data-i18n="version">Version</span><button type="button" class="pwa-link" data-pwa-check data-i18n="checkUpdates">Check updates</button></div>
+  </dialog>
+  <script src="i18n.js?v=2.0.0"></script>
+  <script src="studio.js?v=2.0.0"></script>
   <script src="rust-demo/engine-loader.js"></script>
   <script src="rust-demo/payload-request.js"></script>
   <script src="rust-demo/dot-plan.js"></script>
-  <script src="qr-encoder.js?v=1.7.0"></script>
-  <script src="universal-qr.js?v=1.7.0"></script>
-<script src="version.js?v=1.7.0"></script><script src="pwa.js?v=1.7.0"></script>
+  <script src="link-presets.js?v=2.0.0"></script>
+  <script src="qr-encoder.js?v=2.0.0"></script>
+  <script src="universal-qr.js?v=2.0.0"></script>
+<script src="version.js?v=2.0.0"></script><script src="pwa.js?v=2.0.0"></script>
 </body>
 </html>

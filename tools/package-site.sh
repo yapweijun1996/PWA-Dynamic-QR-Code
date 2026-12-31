@@ -16,8 +16,8 @@ mkdir "$output"
 
 for file in \
     index.html dynamic.html universal-qr.html qr-scanner.html offline.html privacy.html \
-    qr-encoder.js qr-generator.js universal-qr.js qr-camera.js qr-scanner.js \
-    styles.css manifest.webmanifest sw.js version.js pwa.js i18n.js \
+    link-presets.js qr-encoder.js qr-generator.js universal-qr.js qr-camera.js qr-scanner.js \
+    styles.css manifest.webmanifest sw.js version.js pwa.js studio.js i18n.js \
     assets/icons/apple-touch-icon.png assets/icons/icon-192.png \
     assets/icons/icon-512.png assets/icons/icon-maskable-512.png assets/sample-logo.svg \
     rust-demo/engine-loader.js rust-demo/payload-request.js rust-demo/dot-plan.js \

@@ -1,6 +1,22 @@
 'use strict';
 
+const handleField = { name: 'handle', label: 'handleOrLink', placeholder: 'exampleHandle', required: true, preview: true };
+const copiedLink = hint => ({ name: 'url', label: 'copiedLink', hint, required: true, preview: true });
+
 const UNIVERSAL_TYPES = {
+  telegram: { label: 'telegram', fields: [handleField, { name: 'message', label: 'draftMessage', multiline: true }] },
+  instagram: { label: 'instagram', fields: [handleField] },
+  facebook: { label: 'facebook', fields: [handleField] },
+  youtube: { label: 'youtube', fields: [handleField] },
+  tiktok: { label: 'tiktok', fields: [handleField] },
+  linkedin: { label: 'linkedin', fields: [{ ...handleField, label: 'slugOrLink', placeholder: 'exampleSlug' },
+    { name: 'kind', label: 'linkedInKind', options: [['in', 'profile'], ['company', 'company']] }] },
+  xiaohongshu: { label: 'xiaohongshu', fields: [{ ...copiedLink('xhsHint'), label: 'shareTextOrLink', multiline: true }] },
+  shopee: { label: 'shopee', fields: [copiedLink('shopHint')] },
+  lazada: { label: 'lazada', fields: [copiedLink('shopHint')] },
+  maps: { label: 'maps', fields: [{ name: 'query', label: 'placeOrLink', required: true, preview: true },
+    { name: 'placeId', label: 'placeId' }] },
+  review: { label: 'review', fields: [copiedLink('reviewHint')] },
   url: { label: 'url', fields: [{ name: 'url', label: 'url', placeholder: 'exampleUrl', required: true }] },
   text: { label: 'plainText', fields: [{ name: 'text', label: 'text', multiline: true, required: true }] },
   number: { label: 'number', fields: [{ name: 'number', label: 'digits', inputMode: 'numeric', required: true }] },
@@ -33,50 +49,114 @@ function universalWarning(type, fields, value, width) {
   if (width > 520) return 'denseWarning';
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { UNIVERSAL_TYPES, makeUniversalQr, universalWarning };
+const TYPE_GROUPS = {
+  groupContact: ['whatsapp', 'phone', 'sms', 'email', 'vcard', 'telegram'],
+  groupSocial: ['instagram', 'facebook', 'youtube', 'tiktok', 'linkedin', 'xiaohongshu'],
+  groupBusiness: ['shopee', 'lazada', 'maps', 'review', 'location', 'event'],
+  groupBasic: ['url', 'text', 'wifi', 'number', 'json', 'xml'],
+};
+const QUICK_TYPES = ['url', 'whatsapp', 'wifi'];
+const TYPE_LABELS = {
+  telegram: 'telegram', instagram: 'instagram', facebook: 'facebook', youtube: 'youtube', tiktok: 'tiktok',
+  linkedin: 'linkedin', xiaohongshu: 'xiaohongshu', shopee: 'shopee', lazada: 'lazada', maps: 'maps', review: 'review',
+  url: 'typeLink', text: 'typeText', wifi: 'wifi', vcard: 'typeContact',
+  email: 'email', phone: 'typePhone', sms: 'sms', whatsapp: 'whatsapp',
+  location: 'typeGPS', event: 'typeEvent', number: 'number', json: 'json', xml: 'xml',
+};
+
+// The URL parser will turn even the first keystroke into a single-label hostname.
+// Keep explicit intranet URLs, local development addresses and IP literals usable.
+function completeWebsite(raw, value) {
+  const { hostname } = new URL(value);
+  if (hostname.startsWith('[') || hostname === 'localhost') return true;
+  if (hostname.split('.').some(part => !part || /^-|-$/.test(part))) return false;
+  return hostname.includes('.') || /^(https?:)?\/\//i.test(raw.trim()) || /:\d+/.test(raw);
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { UNIVERSAL_TYPES, TYPE_LABELS, TYPE_GROUPS, QUICK_TYPES, completeWebsite, makeUniversalQr, universalWarning };
+}
 
 if (typeof document !== 'undefined') {
-  const form = document.getElementById('universal-form');
-  const typeSelect = document.getElementById('content-type');
-  const fieldsBox = document.getElementById('content-fields');
-  const levelSelect = document.getElementById('correction-level');
-  const colorSelect = document.getElementById('universal-color');
-  const maskSelect = document.getElementById('universal-mask');
-  const canvas = document.getElementById('universal-canvas');
-  const ctx = canvas.getContext('2d');
-  const placeholder = document.getElementById('universal-placeholder');
-  const message = document.getElementById('universal-status');
-  const warning = document.getElementById('universal-warning');
-  const info = document.getElementById('universal-info');
-  const download = document.getElementById('universal-download');
-  const share = document.getElementById('universal-share');
-  const copyImage = document.getElementById('universal-copy-image');
-  const actionStatus = document.getElementById('universal-action-status');
-  const canShareFile = typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
-  const canCopyImage = typeof navigator.clipboard?.write === 'function' &&
-    typeof ClipboardItem === 'function' && (ClipboardItem.supports?.('image/png') ?? true);
-  let current = null, activeMask = null, rotation = null;
-  let png = null, shareData = null, pngRevision = 0;
+  const byId = id => document.getElementById(id);
+  const form = byId('universal-form');
+  const fieldsBox = byId('content-fields');
+  const types = byId('types');
+  const row = byId('content-type');
+  const style = byId('style');
+  const level = byId('correction-level');
+  const mask = byId('universal-mask');
+  const canvas = byId('universal-canvas');
+  const placeholder = byId('universal-placeholder');
+  const message = byId('universal-status');
+  const warning = byId('universal-warning');
+  const info = byId('universal-info');
+  const download = byId('universal-download');
+  const share = byId('universal-share');
+  const copyImage = byId('universal-copy-image');
+  const actionStatus = byId('universal-action-status');
+  const upload = byId('static-logo');
+  const logoStatus = byId('logo-status');
+  const ink = () => form.elements.namedItem('qr-color').value;
+  const size = () => Number(form.elements.namedItem('size').value);
+  let type = 'url', current = null, activeMask, rotation, errorTimer;
+  let logo = null, logoRevision = 0, previousLevel;
+  let revision = 0, png, pngTimer;
 
-  function reveal(element) {
-    element.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  function choice(name) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'type-choice';
+    button.dataset.type = name;
+    const caption = document.createElement('span');
+    caption.dataset.i18n = TYPE_LABELS[name];
+    button.append(Studio.icon(name), caption);
+    return button;
   }
 
-  function clearResult(key) {
-    clearTimeout(rotation); rotation = null; current = null; activeMask = null;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    canvas.hidden = true; placeholder.hidden = false; download.disabled = true;
-    pngRevision++;
-    png = shareData = null;
-    share.hidden = copyImage.hidden = true;
-    QrI18n.set(actionStatus);
-    QrI18n.set(info); QrI18n.set(warning); QrI18n.set(message, key);
+  const grid = types.querySelector('.type-grid');
+  for (const [key, names] of Object.entries(TYPE_GROUPS)) {
+    const group = document.createElement('section');
+    const heading = document.createElement('h3');
+    heading.dataset.i18n = key;
+    group.append(heading, ...names.map(choice));
+    grid.append(group);
+  }
+  const more = row.querySelector('[data-open]');
+  more.before(...QUICK_TYPES.map(choice));
+  row.append(grid.cloneNode(true));
+
+  for (const group of [row, types]) {
+    QrI18n.apply(group);
+    group.addEventListener('click', event => {
+      const button = event.target.closest('[data-type]');
+      if (!button) return;
+      if (types.open) types.close();
+      if (type !== button.dataset.type) {
+        type = button.dataset.type;
+        renderFields();
+      }
+      const selected = [...row.querySelectorAll('[aria-pressed="true"]')].find(item => item.offsetWidth);
+      selected?.focus({ preventScroll: true });
+    });
   }
 
   function renderFields() {
+    clearResult();
+    row.querySelector('.extra-choice')?.remove();
+    if (!QUICK_TYPES.includes(type)) {
+      const extra = choice(type);
+      extra.classList.add('extra-choice');
+      more.before(extra);
+      QrI18n.apply(extra);
+    }
+    for (const item of document.querySelectorAll('[data-type]')) {
+      item.setAttribute('aria-pressed', item.dataset.type === type);
+    }
+    fieldsBox.after(message);
     fieldsBox.replaceChildren();
-    document.querySelector('.universal-paper .flow-border').style.setProperty('--flow-color', colorSelect.value);
-    for (const spec of UNIVERSAL_TYPES[typeSelect.value].fields) {
+    form.scrollTop = 0;
+    for (const spec of UNIVERSAL_TYPES[type].fields) {
       const label = document.createElement('label');
       label.className = spec.type === 'checkbox' ? 'universal-check' : 'field';
       const title = document.createElement('span'); title.dataset.i18n = spec.label;
@@ -89,140 +169,284 @@ if (typeof document !== 'undefined') {
           input.add(option);
         }
       } else if (spec.multiline) {
-        input = document.createElement('textarea'); input.rows = 4;
+        input = document.createElement('textarea'); input.rows = 2;
       } else {
         input = document.createElement('input'); input.type = spec.type || 'text';
         if (spec.inputMode) input.inputMode = spec.inputMode;
       }
+      if (spec.name === 'url' && !spec.multiline) input.inputMode = 'url';
+      if (spec.name === 'url' || spec.name === 'handle' || spec.name === 'placeId') {
+        input.autocapitalize = 'none'; input.spellcheck = false;
+      }
       input.name = spec.name; input.required = !!spec.required; input.autocomplete = 'off';
       if (spec.placeholder) input.dataset.i18nPlaceholder = spec.placeholder;
       if (spec.type === 'checkbox') label.append(input, title); else label.append(title, input);
+      if (spec.options) label.append(Studio.icon('right'));
+      if (spec.hint) {
+        const hint = document.createElement('small');
+        hint.dataset.i18n = spec.hint;
+        label.append(hint);
+      }
       fieldsBox.append(label);
+      if (spec.preview) {
+        const preview = document.createElement('p');
+        preview.id = 'link-preview';
+        preview.dir = 'ltr';
+        input.setAttribute('aria-details', preview.id);
+        fieldsBox.append(preview);
+      }
     }
     QrI18n.apply(fieldsBox);
-    clearResult('enterContent');
   }
 
-  function prepareImage() {
-    if (!canShareFile && !canCopyImage) return;
-    const revision = ++pngRevision;
-    png = shareData = null;
-    share.disabled = copyImage.disabled = true;
-    canvas.toBlob(blob => {
-      if (revision !== pngRevision) return;
-      if (!blob) {
-        QrI18n.set(actionStatus, 'imageFailed');
-        return;
-      }
-      png = blob;
-      if (canShareFile) {
-        const data = { files: [new File([png], 'qr-code.png', { type: 'image/png' })] };
-        if (navigator.canShare(data)) shareData = data;
-      }
-      share.hidden = !shareData;
-      copyImage.hidden = !canCopyImage;
-      share.disabled = copyImage.disabled = false;
-    }, 'image/png');
+  function clearResult() {
+    ++revision;
+    clearTimeout(rotation);
+    clearTimeout(errorTimer);
+    clearTimeout(pngTimer);
+    png = current = null;
+    const preview = byId('link-preview');
+    if (preview) preview.textContent = '';
+    canvas.hidden = true;
+    placeholder.hidden = false;
+    download.disabled = share.disabled = copyImage.disabled = true;
+    for (const node of [actionStatus, info, warning, message, byId('ready')]) QrI18n.set(node);
+    for (const field of fieldsBox.querySelectorAll('[aria-invalid]')) {
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+    }
   }
 
-  function renderValue(value, level, mask) {
-    const qr = makeUniversalQr(QrEncoder, value, level, mask);
-    const n = qr.getModuleCount(), scale = 8, quiet = 4;
-    canvas.width = canvas.height = (n + quiet * 2) * scale;
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = colorSelect.value;
+  function showError(key, version) {
+    if (version !== revision) return;
+    const names = {
+      errorInvalidHandle: 'handle', errorCopiedLink: UNIVERSAL_TYPES[type].fields[0].name,
+      errorPlace: 'query', errorPlaceId: 'placeId',
+      errorInvalidEmail: 'email', errorInvalidPhone: 'phone', errorWifiPassword: 'password',
+      errorRequiredNetwork: 'ssid', errorRequiredName: 'name', errorRequiredEvent: 'title',
+      errorRequiredLat: 'latitude', errorRequiredLon: 'longitude', errorEventOrder: 'end',
+      errorRequiredStart: 'start', errorInvalidStart: 'start', errorInvalidStartLocal: 'start',
+      errorRequiredEnd: 'end', errorInvalidEnd: 'end', errorInvalidEndLocal: 'end',
+    };
+    const field = form.elements.namedItem(names[key]) || fieldsBox.querySelector(':focus') ||
+      fieldsBox.querySelector('input, textarea');
+    field.setAttribute('aria-invalid', 'true');
+    field.setAttribute('aria-describedby', message.id);
+    field.closest('label').after(message);
+    QrI18n.set(message, key);
+  }
+
+  function draw(qr) {
+    const n = qr.getModuleCount();
+    // Use integral pixels throughout, with at least four clear modules on each side.
+    const scale = Math.floor(size() / (n + 8));
+    const inset = Math.floor((size() - n * scale) / 2);
+    canvas.width = canvas.height = size();
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = ink();
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-      if (qr.isDark(y, x)) ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
+      if (qr.isDark(y, x)) ctx.fillRect(inset + x * scale, inset + y * scale, scale, scale);
+    }
+    if (logo) {
+      const box = Math.floor(n * .18) * scale;
+      const center = canvas.width / 2;
+      const ratio = (box - scale) / Math.max(logo.naturalWidth, logo.naturalHeight);
+      const width = logo.naturalWidth * ratio, height = logo.naturalHeight * ratio;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(center - box / 2, center - box / 2, box, box);
+      ctx.drawImage(logo, center - width / 2, center - height / 2, width, height);
     }
     activeMask = qr.getMaskPattern();
-    QrI18n.set(info, 'universalInfo', { version: (n - 17) / 4, n, level, mask: activeMask });
-    canvas.hidden = false; placeholder.hidden = true; download.disabled = false;
+    QrI18n.set(info, 'universalInfo', { version: (n - 17) / 4, n, level: level.value, mask: activeMask });
+    QrI18n.set(warning, universalWarning(type, current.fields, current.value, (n + 8) * 8));
+    canvas.hidden = false;
+    placeholder.hidden = true;
+    QrI18n.set(byId('ready'), 'qrReady');
     prepareImage();
   }
 
+  // Prepare files before the tap so iOS can share or copy during user activation.
+  function prepareImage() {
+    const version = ++revision;
+    png = null;
+    download.disabled = share.disabled = copyImage.disabled = true;
+    clearTimeout(pngTimer);
+    pngTimer = setTimeout(() => canvas.toBlob(blob => {
+      if (version !== revision) return;
+      if (!blob) return QrI18n.set(actionStatus, 'imageFailed');
+      png = blob;
+      download.disabled = share.disabled = copyImage.disabled = false;
+    }, 'image/png'), 90);
+  }
+
   function scheduleRotation() {
-    clearTimeout(rotation); rotation = null;
-    if (!current || maskSelect.value !== 'rotate' || document.hidden) return;
+    clearTimeout(rotation);
+    if (!current || mask.value !== 'rotate' || document.hidden) return;
     rotation = setTimeout(() => {
-      if (!current || maskSelect.value !== 'rotate' || document.hidden) return;
+      if (!current || document.hidden) return;
       try {
-        renderValue(current.value, current.level, (activeMask + 1) % 8);
+        draw(makeUniversalQr(QrEncoder, current.value, level.value, (activeMask + 1) % 8));
         scheduleRotation();
-      } catch (_) { clearResult('universalUpdateFailed'); }
+      } catch (_) {
+        clearResult();
+        showError('universalUpdateFailed', revision);
+      }
     }, 4000);
   }
 
-  function selectedMask() { return maskSelect.value === 'auto' || maskSelect.value === 'rotate' ? undefined : Number(maskSelect.value); }
+  async function update({ restyle = false, immediate = false } = {}) {
+    // Reusing the payload on style changes preserves the UID and timestamp of calendar events.
+    const previous = restyle && current;
+    clearResult();
+    const version = revision;
+    // A copied URL already identifies the destination.
+    if (type === 'maps' || type === 'linkedin') {
+      const option = fieldsBox.querySelector('[name=placeId], [name=kind]');
+      option.closest('label').hidden = option.disabled = /^https?:/i.test(fieldsBox.querySelector('input').value.trim());
+    }
+    const fields = {};
+    for (const input of fieldsBox.querySelectorAll('input, select, textarea')) {
+      if (input.disabled || (input.type === 'checkbox' && !input.checked)) continue;
+      fields[input.name] = input.value;
+    }
+    if (!Object.entries(fields).some(([name, value]) => !['security', 'hidden', 'kind'].includes(name) && value.trim())) return;
+    try {
+      await QrEncoder.load();
+      if (version !== revision) return;
+      const value = previous ? previous.value : QrEncoder.buildPayload(type, fields);
+      if (type === 'url' && !completeWebsite(fields.url, value)) throw new Error('Enter a valid website URL.');
+      if (fieldsBox.querySelector('input[type=email]:invalid')) throw new Error('Enter a valid email address.');
+      const fixed = /^[0-7]$/.test(mask.value) ? Number(mask.value) : undefined;
+      const qr = makeUniversalQr(QrEncoder, value, level.value, fixed);
+      current = { value, fields };
+      const preview = byId('link-preview');
+      if (preview) preview.textContent = value;
+      draw(qr);
+      scheduleRotation();
+    } catch (error) {
+      if (version !== revision) return;
+      current = null;
+      const key = QrI18n.errorKey(error, 'generateFailed');
+      errorTimer = setTimeout(() => showError(key, version), immediate ? 0 : 900);
+    }
+  }
 
-  typeSelect.addEventListener('change', renderFields);
-  fieldsBox.addEventListener('input', () => clearResult('contentChanged'));
-  fieldsBox.addEventListener('change', event => {
+  fieldsBox.addEventListener('input', event => {
     if (event.target.name === 'security') {
       const password = form.elements.namedItem('password');
       password.closest('label').hidden = password.disabled = event.target.value === 'nopass';
     }
-    clearResult('contentChanged');
+    if (event.isComposing) clearResult();
+    else update();
   });
-  levelSelect.addEventListener('change', () => clearResult('settingsChanged'));
-  colorSelect.addEventListener('change', () => {
-    document.querySelector('.universal-paper .flow-border').style.setProperty('--flow-color', colorSelect.value);
-    if (!current) return;
-    try { renderValue(current.value, current.level, activeMask); scheduleRotation(); }
-    catch (_) { clearResult('universalUpdateFailed'); }
-  });
-  maskSelect.addEventListener('change', () => {
-    if (!current) return;
-    try { renderValue(current.value, current.level, selectedMask()); scheduleRotation(); }
-    catch (_) { clearResult('universalUpdateFailed'); }
-  });
-  form.addEventListener('submit', async event => {
+  fieldsBox.addEventListener('compositionend', () => update());
+  form.addEventListener('submit', event => {
     event.preventDefault();
-    clearResult('generatingQr');
-    try {
-      await QrEncoder.load();
-      const fields = Object.fromEntries(new FormData(form).entries());
-      const value = QrEncoder.buildPayload(typeSelect.value, fields);
-      renderValue(value, levelSelect.value, selectedMask());
-      current = { value, level: levelSelect.value };
-      QrI18n.set(message, 'qrReady');
-      QrI18n.set(warning, universalWarning(typeSelect.value, fields, value, canvas.width));
-      scheduleRotation();
-      const { top, bottom } = canvas.getBoundingClientRect();
-      if (top < 0 || bottom > window.innerHeight) reveal(canvas.closest('.preview-card'));
-    } catch (error) {
-      clearResult(QrI18n.errorKey(error, 'generateFailed'));
-      message.focus({ preventScroll: true });
-      reveal(message);
+    if (!current) update({ immediate: true });
+    document.activeElement.blur();
+  });
+  function syncStyle() {
+    byId('size-label').textContent = size() + ' px';
+    form.style.setProperty('--ink', ink());
+  }
+  style.addEventListener('change', event => {
+    if (event.target === upload) return;
+    syncStyle();
+    update({ restyle: true });
+  });
+
+  function applyLogo(image, source) {
+    if (image && !logo) previousLevel = level.value;
+    if (image) level.value = 'H';
+    else if (logo) level.value = previousLevel;
+    level.disabled = !!image;
+    logo = image;
+    if (source !== 'upload') upload.value = '';
+    byId('no-logo').setAttribute('aria-pressed', !image);
+    byId('use-logo').setAttribute('aria-pressed', source === 'sample');
+    upload.closest('label').classList.toggle('selected', source === 'upload');
+    QrI18n.set(logoStatus, 'staticLogoHint');
+    update({ restyle: true });
+  }
+
+  async function loadLogo(file) {
+    const request = ++logoRevision;
+    if (file && (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024)) {
+      upload.value = '';
+      return QrI18n.set(logoStatus, 'logoSize');
     }
-  });
-  document.getElementById('universal-clear').addEventListener('click', () => { form.reset(); renderFields(); });
-  download.addEventListener('click', () => {
-    if (!current) return;
-    const requested = current;
-    canvas.toBlob(blob => {
-      if (current !== requested) return;
-      if (!blob) { QrI18n.set(message, 'imageFailed'); return; }
-      const url = URL.createObjectURL(blob), link = document.createElement('a');
-      link.href = url; link.download = 'qr-code.png'; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }, 'image/png');
-  });
-  async function useImage(action, errorKey, successKey) {
-    const requested = current;
+    const image = new Image();
+    image.src = file ? URL.createObjectURL(file) : 'assets/sample-logo.svg';
     try {
-      // The browser API must start during the tap, using the already prepared PNG.
-      await action();
-      if (current === requested) QrI18n.set(actionStatus, successKey);
-    } catch (error) {
-      if (current === requested && error?.name !== 'AbortError') QrI18n.set(actionStatus, errorKey);
+      await image.decode();
+      if (request === logoRevision) applyLogo(image, file ? 'upload' : 'sample');
+    } catch (_) {
+      if (request !== logoRevision) return;
+      upload.value = '';
+      QrI18n.set(logoStatus, 'logoReadFailed');
+    } finally {
+      if (file) URL.revokeObjectURL(image.src);
     }
   }
-  share.addEventListener('click', () => {
-    if (shareData) return useImage(() => navigator.share(shareData), 'shareImageFailed');
+  upload.addEventListener('change', () => { if (upload.files[0]) loadLogo(upload.files[0]); });
+  byId('use-logo').addEventListener('click', () => loadLogo());
+  byId('no-logo').addEventListener('click', () => { ++logoRevision; applyLogo(null); });
+  byId('universal-clear').addEventListener('click', () => {
+    ++logoRevision;
+    form.reset();
+    type = 'url';
+    logo = null;
+    renderFields();
+    applyLogo(null);
+    syncStyle();
+    fieldsBox.querySelector('input').focus({ preventScroll: true });
   });
-  copyImage.addEventListener('click', () => {
-    if (png) return useImage(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]), 'copyImageFailed', 'imageCopied');
+  download.addEventListener('click', () => {
+    if (!png) return;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(png);
+    link.download = 'qr-code.png';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(rotation); rotation = null; } else scheduleRotation(); });
+
+  function imageMenu() {
+    const dialog = byId('image-actions');
+    const image = byId('image-output');
+    image.src = URL.createObjectURL(png);
+    dialog.addEventListener('close', () => {
+      URL.revokeObjectURL(image.src);
+      image.removeAttribute('src');
+    }, { once: true });
+    dialog.showModal();
+  }
+
+  share.addEventListener('click', async () => {
+    if (!png) return;
+    const requested = current;
+    try {
+      const data = { files: [new File([png], 'qr-code.png', { type: 'image/png' })] };
+      if (!navigator.share || !navigator.canShare?.(data)) return imageMenu();
+      await navigator.share(data);
+    } catch (error) {
+      if (current === requested && error.name !== 'AbortError') QrI18n.set(actionStatus, 'shareImageFailed');
+    }
+  });
+  copyImage.addEventListener('click', async () => {
+    if (!png) return;
+    const requested = current;
+    try {
+      if (!navigator.clipboard?.write || typeof ClipboardItem !== 'function' ||
+          ClipboardItem.supports?.('image/png') === false) return imageMenu();
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      if (current === requested) QrI18n.set(actionStatus, 'imageCopied');
+    } catch (_) {
+      if (current === requested) QrI18n.set(actionStatus, 'copyImageFailed');
+    }
+  });
+  document.addEventListener('visibilitychange', scheduleRotation);
   renderFields();
+  syncStyle();
 }

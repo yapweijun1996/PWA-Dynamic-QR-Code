@@ -59,10 +59,16 @@ const QrEncoder = (() => {
     return text;
   }
 
-  // The text to encode for a content type (url, text, number, json, xml, email, phone, sms, whatsapp, wifi,
-  // vcard, location, event) from the strings the user typed. Throws an Error whose message is shown to the user.
+  // Only the static page loads the link presets. Pass their checked URLs through
+  // the engine's text path to preserve the exact share string and byte limits.
+  const links = typeof module !== 'undefined' && module.exports ? require('./link-presets.js') : (typeof QrLinks !== 'undefined' ? QrLinks : null);
   function buildPayload(type, fields) {
     if (!engine) throw new Error('QR engine is still loading.');
+    const link = links?.build(type, fields);
+    if (link !== undefined) {
+      type = 'text';
+      fields = { text: link };
+    }
     if (type === 'url' && typeof fields.url === 'string') {
       const raw = fields.url.trim();
       const authority = /^(?:[a-z][a-z0-9+.-]*:\/\/|\/\/)?([^/?#]*)/i.exec(raw)[1];

@@ -1,17 +1,53 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#f5f7f2"><meta name="theme-color" content="#15211c" media="(prefers-color-scheme: dark)"><meta name="description" content="Scan static and rotating QR codes with your camera. Scanning happens on your device." data-i18n-content="descScan"><title data-i18n="titleScan">Scan · QR Studio</title><link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=1.7.0"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="styles.css?v=1.7.0"></head>
-<body>
-  <header class="site-header"><a class="site-brand" href="index.html" aria-label="QR Studio home" data-i18n-aria-label="home"><img src="assets/sample-logo.svg" alt="" width="38" height="38"><span>QR Studio</span></a><nav aria-label="Main navigation" data-i18n-aria-label="navigation"><a href="index.html" data-i18n="create">Create</a><a href="dynamic.html" data-i18n="dynamic">Rotating QR</a><a href="qr-scanner.html" aria-current="page" data-i18n="scan">Scan</a></nav><span class="local-badge" data-i18n="browserOnly">Browser only</span></header>
-  <main class="workspace scanner-workspace">
-    <section class="scanner-card" aria-labelledby="scanner-heading"><div class="card-top"><div><span class="section-kicker" data-i18n="webScanner">WEB SCANNER</span><h1 id="scanner-heading" data-i18n="scanHeading">Find your frame</h1></div><span class="live-pill" data-i18n="camera">Camera</span></div><div class="camera"><video id="camera" playsinline muted aria-label="Camera preview" data-i18n-aria-label="cameraPreview"></video><div class="camera-placeholder" aria-hidden="true"><span>⌗</span><small data-i18n="yourCameraPreview">YOUR CAMERA PREVIEW</small></div><div class="scan-frame" aria-hidden="true"></div></div><div class="scanner-controls"><p id="status" role="status" data-i18n="cameraPrompt">Select Start camera to begin.</p><div class="scanner-actions"><button class="button button-primary" id="start" type="button" data-i18n-text="startCamera">Start camera <span aria-hidden="true">↗</span></button><button class="button button-secondary" id="stop" type="button" disabled data-i18n="stop">Stop</button></div></div><div id="scan-result" class="scan-result" hidden><span class="section-kicker" data-i18n="scannedData">SCANNED DATA</span><code id="scan-value"></code>
-      <div class="result-actions"><button id="scan-copy" class="button button-secondary" type="button" hidden data-i18n="copyText">Copy text</button></div>
-      <p id="scan-copy-status" class="action-feedback" role="status"></p></div><div class="scanner-note"><span aria-hidden="true">✳</span><p data-i18n="scanNote">Expired rotating codes are skipped automatically. Camera access requires HTTPS or localhost. Expiry is checked on this device and is not a security guarantee.</p></div><canvas id="frame" hidden></canvas></section>
-    <footer class="site-footer"><span data-i18n-text="privateDesign"><b class="footer-brand">QR Studio</b> PRIVATE BY DESIGN <span aria-hidden="true">✳</span></span><a href="privacy.html" data-i18n="privacy">Privacy</a><a href="index.html" data-i18n="createQr">Create a QR code</a><select class="language-choice" data-language data-i18n-aria-label="language" aria-label="Language"><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="ms" lang="ms">Bahasa Melayu</option></select></footer>
-    <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status" data-i18n="version">Version</span><button type="button" class="pwa-link" data-pwa-check data-i18n="checkUpdates">Check updates</button></div>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#f1f7f7"><meta name="theme-color" content="#0d141b" media="(prefers-color-scheme: dark)"><meta name="description" content="Scan static and rotating QR codes with your camera. Scanning happens on your device." data-i18n-content="descScan"><title data-i18n="titleScan">Scan · QR Studio</title><link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=2.0.0"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png"><link rel="stylesheet" href="styles.css?v=2.0.0"></head>
+<body class="qr-scanner">
+  <header class="site-header">
+    <a class="site-brand" href="index.html" aria-label="QR Studio home" data-i18n-aria-label="home"><i data-icon="qr"></i>QR Studio</a>
+    <nav aria-label="Main navigation" data-i18n-aria-label="navigation">
+      <a href="index.html"><i data-icon="create"></i><span data-i18n="create">Create</span></a>
+      <a href="dynamic.html"><i data-icon="rotate"></i><span data-i18n="dynamic">Rotating QR</span></a>
+      <a href="qr-scanner.html" aria-current="page"><i data-icon="scan"></i><span data-i18n="scan">Scan</span></a>
+    </nav>
+    <a class="local" href="privacy.html"><i data-icon="shield"></i><span data-i18n="onDevice">On device</span></a>
+    <button type="button" class="circle" data-open="preferences" aria-haspopup="dialog" data-i18n-aria-label="settings" aria-label="Settings"><i data-icon="sliders"></i></button>
+  </header>
+  <main class="scanner-workspace">
+    <div class="stage camera">
+      <video id="camera" playsinline muted aria-label="Camera preview" data-i18n-aria-label="cameraPreview"></video>
+      <div class="scan-frame finder" aria-hidden="true"><i data-icon="camera"></i></div>
+    </div>
+    <section class="scanner-controls">
+      <h1 data-i18n="scanHeading">Scan a QR code</h1>
+      <p id="status" role="status" data-i18n="cameraPrompt"></p>
+      <div class="scanner-actions">
+        <button type="button" class="button primary" id="start"><i data-icon="camera"></i><span data-i18n="startCamera">Start camera</span></button>
+        <button type="button" class="button" id="stop" disabled><i data-icon="stop"></i><span data-i18n="stop">Stop</span></button>
+      </div>
+      <div id="scan-result" hidden>
+        <h2 data-i18n="scannedData">Scanned data</h2>
+        <code id="scan-value"></code>
+        <button type="button" class="button" id="scan-copy" hidden><i data-icon="copy"></i><span data-i18n="copyText">Copy text</span></button>
+        <p id="scan-copy-status" role="status"></p>
+      </div>
+      <details class="scan-help">
+        <summary><span data-i18n="aboutScan">About scanning</span><i data-icon="right"></i></summary>
+        <p class="field-help" data-i18n="scanNote"></p>
+      </details>
+      <canvas id="frame" hidden></canvas>
+    </section>
   </main>
-  <script src="i18n.js?v=1.7.0"></script>
-  <script src="qr-camera.js"></script><script src="qr-scanner.js?v=1.7.0"></script>
-<script src="version.js?v=1.7.0"></script><script src="pwa.js?v=1.7.0"></script>
+  <dialog id="preferences" aria-labelledby="preferences-title">
+    <div class="sheet-head"><h2 id="preferences-title" data-i18n="settings">Settings</h2>
+      <button type="button" class="circle" data-close aria-label="Close" data-i18n-aria-label="close"><i data-icon="close"></i></button>
+    </div>
+    <label class="field" data-i18n-text="language">Language<select class="language-choice" data-language data-i18n-aria-label="language" aria-label="Language"><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="ms" lang="ms">Bahasa Melayu</option></select></label>
+    <a class="row" href="privacy.html"><i data-icon="shield"></i><span data-i18n="privacy">Privacy</span><i data-icon="right"></i></a>
+    <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status" data-i18n="version">Version</span><button type="button" class="pwa-link" data-pwa-check data-i18n="checkUpdates">Check updates</button></div>
+  </dialog>
+  <script src="i18n.js?v=2.0.0"></script>
+  <script src="studio.js?v=2.0.0"></script>
+  <script src="qr-camera.js"></script><script src="qr-scanner.js?v=2.0.0"></script>
+<script src="version.js?v=2.0.0"></script><script src="pwa.js?v=2.0.0"></script>
 </body>
 </html>

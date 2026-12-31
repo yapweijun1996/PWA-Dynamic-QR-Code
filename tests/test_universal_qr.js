@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { makeUniversalQr, universalWarning } = require('../universal-qr.js');
+const { UNIVERSAL_TYPES, makeUniversalQr, universalWarning, completeWebsite } = require('../universal-qr.js');
 const { dictionaries, errorKey } = require('../i18n.js');
 const qrcode = require('../vendor/qrcode-generator/qrcode.js');
 const QrEncoder = require('./load_qr_encoder.js');
@@ -16,6 +16,12 @@ assert.equal(build('url', { url: '//example.org/a' }), 'https://example.org/a');
 for (const url of ['https//example.org/cafe', 'http//example.org', 'http:/example.org', 'https:///example.org', '/example.org',
   'tea shop.example.org/menu', 'https://tea\tshop.example.org', 'tea%20shop.example.org', 'https', 'https://HTTPS:8443/a', 'https.']) {
   assert.throws(() => build('url', { url }), error => errorKey(error) === 'errorInvalidUrl', url);
+}
+for (const url of ['h', 'http', 'exam', 'example.', 'a..com', '-bad.org']) {
+  assert.equal(completeWebsite(url, build('url', { url })), false, 'no live preview for ' + url);
+}
+for (const url of ['example.org', 'localhost', 'localhost:3000', 'https://intranet', '10.0.0.1', '[::1]', '例子.测试']) {
+  assert.equal(completeWebsite(url, build('url', { url })), true, 'live preview for ' + url);
 }
 for (const dictionary of Object.values(dictionaries)) assert.ok(dictionary.errorInvalidUrl);
 assert.throws(() => build('url', { url: 'ftp://example.org' }), /HTTP or HTTPS/);
@@ -73,6 +79,79 @@ function decode(qr) {
   }
   return jsQR(data, width, width);
 }
+// Compare both the preset output and the independently decoded QR to fixed URLs.
+const generatedLinks = [
+  ['telegram', { handle: ' @cafe_123 ', message: 'Tea & 咖啡' }, 'https://t.me/cafe_123?text=Tea%20%26%20%E5%92%96%E5%95%A1'],
+  ['telegram', { handle: 'https://t.me/cafe?ref=a%2fb#one', message: 'A+B' }, 'https://t.me/cafe?ref=a%2fb&text=A%2BB#one'],
+  ['instagram', { handle: 'cafe.kl' }, 'https://www.instagram.com/cafe.kl/'],
+  ['facebook', { handle: '@Cafe.KL' }, 'https://www.facebook.com/Cafe.KL'],
+  ['youtube', { handle: '@茶室' }, 'https://www.youtube.com/@%E8%8C%B6%E5%AE%A4'],
+  ['tiktok', { handle: '@cafe.kl' }, 'https://www.tiktok.com/@cafe.kl'],
+  ['linkedin', { handle: 'a-lim' }, 'https://www.linkedin.com/in/a-lim'],
+  ['linkedin', { handle: 'cafe-kl', kind: 'company' }, 'https://www.linkedin.com/company/cafe-kl'],
+  ['xiaohongshu', { url: '看这篇笔记！\nhttps://xhslink.com/a/AbC?xsec_token=a%2B%3D，打开小红书' }, 'https://xhslink.com/a/AbC?xsec_token=a%2B%3D'],
+  ['maps', { query: 'A & B, KL', placeId: 'ChIJ_abc-1' }, 'https://www.google.com/maps/search/?api=1&query=A%20%26%20B%2C%20KL&query_place_id=ChIJ_abc-1'],
+  ['xiaohongshu', { url: 'https://xhslink.com/ABC?tag=key.' }, 'https://xhslink.com/ABC?tag=key.'],
+  ['maps', { query: '茶室' }, 'https://www.google.com/maps/search/?api=1&query=%E8%8C%B6%E5%AE%A4'],
+];
+const copiedLinks = {
+  telegram: ['t.me/Cafe_KL'],
+  instagram: ['www.instagram.com/cafe.kl/'],
+  facebook: ['m.facebook.com/profile.php?id=1234', 'www.facebook.com/share/Abc/'],
+  youtube: ['www.youtube.com/channel/UC_123', 'youtu.be/x-Y', 'www.youtube.com/watch?v=a1', 'youtube.com/@Coffee', 'youtube.com/@%E8%8C%B6%E5%AE%A4'],
+  tiktok: ['www.tiktok.com/@cafe/video/123', 'vt.tiktok.com/ABC/'],
+  linkedin: ['www.linkedin.com/in/a-lim/', 'linkedin.com/company/cafe/'],
+  xiaohongshu: ['www.xiaohongshu.com/explore/abc', 'www.xiaohongshu.com/user/profile/123', 'xhslink.com/m/ABC'],
+  shopee: ['shopee.com.my/product/12/34', 's.shopee.sg/abc', 'shp.ee/aBC', 's.shopee.com.my/AbC'],
+  lazada: ['www.lazada.sg/products/abc.html', 's.lazada.com.my/s.ABC', 's.lazada.sg/s.cafe'],
+  maps: ['maps.app.goo.gl/ABC', 'www.google.com/maps/place/Cafe/', 'maps.google.com/?cid=123', 'goo.gl/maps/abc'],
+  review: ['g.page/r/AbCd/review', 'search.google.com/local/writereview?placeid=ChIJabc',
+    'www.google.com/maps/place//data=!4m3!3m2!1s0x808:0xa4!12e1'],
+};
+const invalidLinks = {
+  telegram: ['@@alice', 'cafe.kl', 'a/b', 'https://t.me/'],
+  instagram: ['bad name', '.bad', 'two..dots', 'a'.repeat(31), 'https://instagram.com/a/b'],
+  facebook: ['a/b', 'https://www.facebook.com/profile.php', 'https://facebook.com/profile.php?id=x'],
+  youtube: ['@', 'bad/name', 'https://youtube.com/watch', 'https://youtube.com/@bad%20name', 'https://www.youtube.com/channel/'],
+  tiktok: ['name.', 'bad-name', 'https://www.tiktok.com/@', 'https://tiktok.com/@abc.'],
+  linkedin: ['a/b', 'https://linkedin.com/feed/abc', 'https://linkedin.com/in/%2F', 'https://linkedin.com/in/'],
+  xiaohongshu: ['share without a link', 'https://xhslink.com/', '分享 https://xhslink.com.bad.com/m/123'],
+  shopee: ['shopee.sg/abc', 'https://shopee.sg/', 'https://lazada.sg/item'],
+  lazada: ['my shop', 'https://lazada.sg/?tag=abc', 'https://shopee.sg/item'],
+  maps: ['https//evil.test', 'evil.test', 'https://www.google.com/search?q=abc', 'https://maps.app.goo.gl/', 'https://google.com/maps/search/?api=1'],
+  review: ['https://g.page/abc', 'https://www.google.com/maps/place/Cafe', 'https://search.google.com/local/writereview?placeid='],
+};
+
+let rejected = 0;
+function rejectLink(type, fields) {
+  assert.throws(() => build(type, fields), error => !!errorKey(error), type + ' ' + JSON.stringify(fields));
+  rejected++;
+}
+for (const [type, destinations] of Object.entries(copiedLinks)) {
+  const name = UNIVERSAL_TYPES[type].fields[0].name;
+  for (const destination of destinations) {
+    const link = 'https://' + destination + (destination.includes('?') ? '&' : '?') + 'ref=A%2fb+cd&ref=2#top';
+    generatedLinks.push([type, { [name]: link }, link]);
+  }
+  const first = destinations[0];
+  const host = first.split('/')[0];
+  for (const input of ['', ...invalidLinks[type], 'http://' + first, 'https://@' + first, 'https://user:pass@' + first,
+    'https://' + host + '@invalid.example/test', 'https://' + first.replace(host, host + '.evil.test'),
+    'https://' + first.replace(host, 'not' + host), 'https://' + first.replace(host, host + ':8080'),
+    'https://' + first.replace('.', '\u3002'), 'https://' + first.replace('.', '%2e')]) {
+    rejectLink(type, { [name]: input });
+  }
+}
+rejectLink('maps', { query: '', placeId: 'ChIJ123' });
+rejectLink('maps', { query: 'Cafe', placeId: 'id&query=second' });
+rejectLink('telegram', { handle: 'cafe', message: 'x'.repeat(600) });
+for (const [type, fields, expected] of generatedLinks) {
+  const value = build(type, fields);
+  assert.equal(value, expected, type);
+  assert.equal(decode(makeUniversalQr(QrEncoder, value, 'M'))?.data, expected, type + ' decoded URL');
+}
+console.log('PASS: ' + generatedLinks.length + ' preset links decoded, ' + rejected + ' invalid inputs rejected');
+
 for (const value of ['https://example.com/你好', 'Hello 世界 👋', '0012345', card, event, 'WIFI:T:WPA;S:Office;P:pass;;']) {
   for (const mask of [undefined, 0, 7]) {
     const qr = makeUniversalQr(QrEncoder, value, 'M', mask);
