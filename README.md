@@ -6,6 +6,12 @@ A browser-only static QR generator, dynamic QR generator, and web scanner. There
 
 Open `index.html` to create a static QR code, `dynamic.html` to create a code that refreshes every four seconds, or `qr-scanner.html` to scan with a camera-equipped device. Camera access requires permission and a secure context, such as HTTPS or localhost. For a local preview, run `python -m http.server 8000 --bind 127.0.0.1` in this directory, then visit `http://localhost:8000/`. To scan from another device, serve the files over HTTPS on an accessible host.
 
+## Optional hosted package
+
+For the Pomelo application host only, run `node pomelo/package.mjs NEW_OUTPUT_DIRECTORY` with Node 24. This packages the same static site and adds **Editable link** to Create. It uses the existing browser session and same-origin `/api/qr/links`. Only destinations submitted through this dialog are sent for storage and AI screening. Refresh to check publication, select an active link and choose **Show QR** to style the fixed short URL. Test the redirect before printing. The daily UTC counts include bots and repeat visits.
+
+The standalone Pages build still uses `sh tools/package-site.sh NEW_OUTPUT_DIRECTORY`. It has no account UI or API dependency. The `pomelo/` folder can be omitted entirely.
+
 ## Static QR codes
 
 The preview updates as you type. On phones, the quick row keeps **Link**, **WhatsApp**, **Wi-Fi** and **More** within reach. When you choose another type, it appears beside **More**. Open **More** to see all 24 types, or use the grouped grid on desktop. Bare hostnames need a domain suffix, a port or localhost. Use a full HTTP(S) address for a single-label intranet host. **Clear** resets both content and style.
