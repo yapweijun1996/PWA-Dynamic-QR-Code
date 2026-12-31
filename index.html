@@ -7,20 +7,19 @@
   <meta name="theme-color" content="#15211c" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Create a static QR code for a link, message, contact, Wi-Fi network, and more in your browser." data-i18n-content="descCreate">
   <title data-i18n="titleCreate">Create · QR Studio</title>
-  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=1.6.1"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=1.6.1">
+  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=1.7.0"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=1.7.0">
 </head>
 <body>
   <header class="site-header">
     <a class="site-brand" href="index.html" aria-label="QR Studio home" data-i18n-aria-label="home"><img src="assets/sample-logo.svg" alt="" width="38" height="38"><span>QR Studio</span></a>
-    <nav aria-label="Main navigation" data-i18n-aria-label="navigation"><a href="index.html" aria-current="page" data-i18n="create">Create</a><a href="dynamic.html" data-i18n="dynamic">Dynamic</a><a href="qr-scanner.html" data-i18n-text="scan">Scan <span aria-hidden="true">↗</span></a></nav>
-    <span class="local-badge" data-i18n-text="browserOnly"><span></span> Browser only</span>
+    <nav aria-label="Main navigation" data-i18n-aria-label="navigation"><a href="index.html" aria-current="page" data-i18n="create">Create</a><a href="dynamic.html" data-i18n="dynamic">Rotating QR</a><a href="qr-scanner.html" data-i18n="scan">Scan</a></nav>
+    <span class="local-badge" data-i18n="browserOnly">Browser only</span>
   </header>
-  <main class="workspace">
-    <div class="page-heading"><div><div class="eyebrow" data-i18n-text="createEyebrow"><span class="eyebrow-line"></span> ONE CODE, MANY POSSIBILITIES</div><h1 data-i18n-text="createHero">Share it <em data-i18n="createHeroAccent">simply.</em></h1><p data-i18n="createIntro">Turn a link, message, contact, or Wi-Fi network into a QR code on your device.</p></div><div class="heading-index" aria-hidden="true">01 <span data-i18n="indexCreate">/ CREATE</span></div></div>
+  <main class="workspace create-workspace">
     <div class="studio-grid universal-grid">
       <section class="settings-card" aria-labelledby="universal-content-heading">
-        <div class="settings-heading"><span class="section-kicker" data-i18n="createKicker">CREATE YOUR CODE</span><h2 id="universal-content-heading" data-i18n-text="shareHeading">What will you share<span data-i18n="shareQuestion">?</span></h2><p data-i18n="createLocal">Your content stays in this browser. No account or backend needed.</p></div>
+        <div class="settings-heading"><span class="section-kicker" data-i18n="createKicker">CREATE YOUR CODE</span><h1 id="universal-content-heading" data-i18n-text="shareHeading">What will you share<span data-i18n="shareQuestion">?</span></h1><p data-i18n="createLocal">Made on your device. No sign-in.</p></div>
         <form id="universal-form" class="universal-form">
           <label class="field" data-i18n-text="qrType">QR type<select id="content-type" name="type">
             <optgroup label="Basic" data-i18n-label="groupBasic"><option value="url" data-i18n="url">Website URL</option><option value="text" data-i18n="plainText">Plain text</option><option value="number" data-i18n="number">Number</option><option value="json" data-i18n="json">JSON</option><option value="xml" data-i18n="xml">XML</option></optgroup>
@@ -35,7 +34,7 @@
             <label class="field" data-i18n-text="maskPattern">Mask pattern<select id="universal-mask"><option value="auto" data-i18n="maskAutoShort">Auto · recommended</option><option value="rotate" data-i18n="maskRotateStatic">Rotate every 4 seconds</option><option value="0" data-i18n="maskNumber" data-i18n-n="0">Mask 0</option><option value="1" data-i18n="maskNumber" data-i18n-n="1">Mask 1</option><option value="2" data-i18n="maskNumber" data-i18n-n="2">Mask 2</option><option value="3" data-i18n="maskNumber" data-i18n-n="3">Mask 3</option><option value="4" data-i18n="maskNumber" data-i18n-n="4">Mask 4</option><option value="5" data-i18n="maskNumber" data-i18n-n="5">Mask 5</option><option value="6" data-i18n="maskNumber" data-i18n-n="6">Mask 6</option><option value="7" data-i18n="maskNumber" data-i18n-n="7">Mask 7</option></select></label>
             <p class="field-help" data-i18n="staticMaskHelp">Mask rotation changes the pattern, not the content. It does not make the code expire or prevent copying.</p>
           </details>
-          <div class="universal-actions"><button class="button button-primary" type="submit" data-i18n-text="generate">Generate QR <span aria-hidden="true">↗</span></button><button class="button button-secondary" id="universal-clear" type="button" data-i18n="clear">Clear</button></div>
+          <div class="universal-actions"><button class="button button-primary" type="submit" data-i18n="generate">Generate QR</button><button class="button button-secondary" id="universal-clear" type="button" data-i18n="clear">Clear</button></div>
           <p class="universal-note" data-i18n-text="publicContent"><span aria-hidden="true">✳</span> QR codes contain the information you enter. Anyone who scans one can read it.</p>
         </form>
       </section>
@@ -47,19 +46,24 @@
           <div class="qr-frame universal-frame"><canvas id="universal-canvas" width="360" height="360" role="img" aria-label="Generated QR code" hidden data-i18n-aria-label="generatedQr"></canvas><div id="universal-placeholder" class="universal-placeholder"><span aria-hidden="true">⌗</span><strong data-i18n="qrPlaceholder">Your QR appears here</strong><small data-i18n="qrPlaceholderHelp">Choose a type and add your content.</small></div></div>
           <div class="paper-footer" data-i18n-text="madeOnDevice"><span></span> MADE ON YOUR DEVICE <span></span></div>
         </div></div>
-        <div class="universal-preview-footer"><div><strong id="universal-status" role="status" tabindex="-1" data-i18n="enterContent">Enter your content, then select Generate QR.</strong><small id="universal-info"></small></div><button id="universal-download" class="button button-secondary" type="button" disabled data-i18n="download">Download PNG ↓</button></div>
+        <div class="universal-preview-footer"><div><strong id="universal-status" role="status" tabindex="-1" data-i18n="enterContent">Enter your content, then select Generate QR.</strong><small id="universal-info"></small></div><div class="result-actions">
+          <button id="universal-download" class="button button-secondary" type="button" disabled data-i18n="download">Download PNG ↓</button>
+          <button id="universal-share" class="button button-secondary" type="button" hidden data-i18n="shareImage">Share</button>
+          <button id="universal-copy-image" class="button button-secondary" type="button" hidden data-i18n="copyImage">Copy image</button>
+        </div></div>
+        <p id="universal-action-status" class="action-feedback" role="status"></p>
         <p id="universal-warning" class="universal-warning" role="status"></p>
       </section>
     </div>
-    <footer class="site-footer"><span data-i18n-text="privateDesign"><b class="footer-brand">QR Studio</b> PRIVATE BY DESIGN <span aria-hidden="true">✳</span></span><a href="privacy.html" data-i18n="privacy">Privacy</a><a href="qr-scanner.html" data-i18n-text="openWebScanner">Open web scanner <span aria-hidden="true">↗</span></a><select class="language-choice" data-language data-i18n-aria-label="language" aria-label="Language"><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="ms" lang="ms">Bahasa Melayu</option></select></footer>
+    <footer class="site-footer"><span data-i18n-text="privateDesign"><b class="footer-brand">QR Studio</b> PRIVATE BY DESIGN <span aria-hidden="true">✳</span></span><a href="privacy.html" data-i18n="privacy">Privacy</a><a href="qr-scanner.html" data-i18n="openWebScanner">Open web scanner</a><select class="language-choice" data-language data-i18n-aria-label="language" aria-label="Language"><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="ms" lang="ms">Bahasa Melayu</option></select></footer>
     <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status" data-i18n="version">Version</span><button type="button" class="pwa-link" data-pwa-check data-i18n="checkUpdates">Check updates</button></div>
   </main>
-  <script src="i18n.js?v=1.6.1"></script>
+  <script src="i18n.js?v=1.7.0"></script>
   <script src="rust-demo/engine-loader.js"></script>
   <script src="rust-demo/payload-request.js"></script>
   <script src="rust-demo/dot-plan.js"></script>
-  <script src="qr-encoder.js?v=1.6.1"></script>
-  <script src="universal-qr.js?v=1.6.1"></script>
-<script src="version.js?v=1.6.1"></script><script src="pwa.js?v=1.6.1"></script>
+  <script src="qr-encoder.js?v=1.7.0"></script>
+  <script src="universal-qr.js?v=1.7.0"></script>
+<script src="version.js?v=1.7.0"></script><script src="pwa.js?v=1.7.0"></script>
 </body>
 </html>

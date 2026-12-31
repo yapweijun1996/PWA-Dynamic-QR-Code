@@ -23,12 +23,16 @@ const context = {
 };
 let cameraRequest = async () => ({ getTracks: () => [{ stop: () => { stopped++; } }] });
 let reducedMotion = false;
+let clipboardWrite, copyText;
+const copiedText = [];
 const scrolls = [];
 const elements = {
   camera: { readyState: 4, videoWidth: 360, videoHeight: 640, play: async () => {}, getBoundingClientRect: () => preview },
   frame: { getContext: () => context },
   start: { disabled: false, addEventListener() {} }, stop: { disabled: true, addEventListener() {} },
   status: { textContent: '' }, 'scan-value': { textContent: '' },
+  'scan-copy': { hidden: true, addEventListener(event, listener) { assert.equal(event, 'click'); copyText = listener; } },
+  'scan-copy-status': { textContent: '' },
   'scan-result': { hidden: true, scrollIntoView(options) { assert.equal(this.hidden, false); scrolls.push(options); } },
 };
 const sandbox = {
@@ -37,7 +41,10 @@ const sandbox = {
     getElementById: id => elements[id], addEventListener() {},
     querySelector: () => guide,
   },
-  navigator: { mediaDevices: { getUserMedia: (...args) => cameraRequest(...args) } },
+  navigator: {
+    mediaDevices: { getUserMedia: (...args) => cameraRequest(...args) },
+    clipboard: { writeText: async text => { copiedText.push(text); await clipboardWrite?.(); } },
+  },
   window: { addEventListener() {} }, Date: { now: () => now },
   matchMedia: query => ({ matches: query === '(prefers-reduced-motion: reduce)' && reducedMotion }),
   requestAnimationFrame: callback => { frame = callback; return 1; },
@@ -109,7 +116,14 @@ for (const file of ['qr-camera.js', 'qr-scanner.js']) {
   assert.equal(stopped, 1);
   assert.equal(scrolls[0].block, 'nearest');
   assert.equal(scrolls[0].behavior, 'smooth');
+  assert.equal(elements['scan-copy'].hidden, false);
+  await copyText();
+  assert.deepEqual(copiedText, [nextCode]);
+  assert.equal(elements['scan-copy-status'].textContent, 'Text copied.');
   await sandbox.startCamera();
+  assert.equal(elements['scan-copy-status'].textContent, '');
+  await copyText();
+  assert.equal(copiedText.length, 1, 'do not copy from a hidden result');
   assert.equal(elements['scan-result'].hidden, true);
   assert.equal(elements['scan-value'].textContent, '');
   reducedMotion = true;
@@ -117,6 +131,14 @@ for (const file of ['qr-camera.js', 'qr-scanner.js']) {
   assert.equal(elements['scan-value'].textContent, nextCode);
   assert.equal(stopped, 2);
   assert.equal(scrolls[1].behavior, 'auto');
+  clipboardWrite = () => { throw new DOMException('Canceled', 'AbortError'); };
+  await copyText();
+  assert.equal(elements['scan-copy-status'].textContent, '');
+  clipboardWrite = () => { throw new DOMException('Denied', 'NotAllowedError'); };
+  await copyText();
+  assert.equal(elements['scan-copy-status'].textContent, 'Could not copy the scanned text.');
+  clipboardWrite = undefined;
+  assert.equal(copiedText.at(-1), nextCode);
   const originalRequest = cameraRequest;
   let resolveCamera;
   cameraRequest = () => new Promise(resolve => { resolveCamera = resolve; });

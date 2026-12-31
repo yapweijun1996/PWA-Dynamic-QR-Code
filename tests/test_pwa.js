@@ -58,6 +58,12 @@ assert.ok(precache.includes('assets/icons/apple-touch-icon.png'));
 for (const asset of ['styles.css', 'version.js', 'pwa.js', 'qr-generator.js']) {
   assert.ok(precache.includes(asset + '?auto-update'), `${asset} precached for the automatic update release`);
 }
+for (const page of pages) {
+  for (const [, url] of read(page).matchAll(/(?:href|src)="([^"]+\?v=[^"]+)"/g)) {
+    assert.equal(url, assetUrl(url.split('?')[0]), `page uses the current release: ${page} / ${url}`);
+    assert.ok(precache.includes(url), `precache includes ${page} asset: ${url}`);
+  }
+}
 assert.ok(sw.includes(`importScripts('${assetUrl('version.js')}')`));
 assert.match(read('version.js'), /self\.APP_VERSION = '\d+\.\d+\.\d+'/);
 assert.ok(!/skipWaiting\(\)/.test(sw.split("addEventListener('message'")[0]), 'no automatic skipWaiting before the message handler');

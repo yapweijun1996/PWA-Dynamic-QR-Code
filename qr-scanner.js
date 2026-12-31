@@ -45,6 +45,8 @@ const stopButton = document.getElementById('stop');
 const status = document.getElementById('status');
 const resultPanel = document.getElementById('scan-result');
 const resultValue = document.getElementById('scan-value');
+const copyButton = document.getElementById('scan-copy');
+const copyStatus = document.getElementById('scan-copy-status');
 let stream = null;
 let frameRequest = null;
 let starting = false;
@@ -129,6 +131,7 @@ async function scanFrame(timestamp) {
           stopCamera();
           if (text || display) resultValue.textContent = text ?? display;
           else QrI18n.set(resultValue, 'empty');
+          copyButton.hidden = !(text || display) || typeof navigator.clipboard?.writeText !== 'function';
           resultPanel.hidden = false;
           QrI18n.set(status, result === 'valid' ? 'scannedDynamic' : message);
           resultPanel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -155,6 +158,7 @@ async function startCamera() {
   if (stream || starting) return;
   resultPanel.hidden = true;
   QrI18n.set(resultValue);
+  QrI18n.set(copyStatus);
   const currentGeneration = ++generation;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     QrI18n.set(status, 'cameraUnavailable');
@@ -185,6 +189,16 @@ async function startCamera() {
   }
 }
 
+copyButton.addEventListener('click', async () => {
+  if (resultPanel.hidden || copyButton.hidden) return;
+  const current = generation;
+  try {
+    await navigator.clipboard.writeText(resultValue.textContent);
+    if (current === generation) QrI18n.set(copyStatus, 'textCopied');
+  } catch (error) {
+    if (current === generation && error?.name !== 'AbortError') QrI18n.set(copyStatus, 'copyTextFailed');
+  }
+});
 startButton.addEventListener('click', startCamera);
 stopButton.addEventListener('click', () => { stopCamera(); QrI18n.set(status, 'cameraStopped'); });
 document.addEventListener('visibilitychange', () => {

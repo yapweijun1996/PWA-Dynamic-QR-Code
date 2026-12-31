@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#f5f7f2">
   <meta name="theme-color" content="#15211c" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="Create and customize a dynamic QR code that refreshes every four seconds in your browser." data-i18n-content="descDynamic">
-  <title data-i18n="titleDynamic">Dynamic · QR Studio</title>
-  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=1.6.1"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=1.6.1">
+  <meta name="description" content="Create and check codes that rotate every four seconds." data-i18n-content="descDynamic">
+  <title data-i18n="titleDynamic">Rotating QR · QR Studio</title>
+  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=1.7.0"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=1.7.0">
 </head>
 <body>
   <header class="site-header">
     <a class="site-brand" href="index.html" aria-label="QR Studio home" data-i18n-aria-label="home"><img src="assets/sample-logo.svg" alt="" width="38" height="38"><span>QR Studio</span></a>
-    <nav aria-label="Main navigation" data-i18n-aria-label="navigation"><a href="index.html" data-i18n="create">Create</a><a href="dynamic.html" aria-current="page" data-i18n="dynamic">Dynamic</a><a href="qr-scanner.html" data-i18n-text="scan">Scan <span aria-hidden="true">↗</span></a></nav>
-    <span class="local-badge" data-i18n-text="browserOnly"><span></span> Browser only</span>
+    <nav aria-label="Main navigation" data-i18n-aria-label="navigation"><a href="index.html" data-i18n="create">Create</a><a href="dynamic.html" aria-current="page" data-i18n="dynamic">Rotating QR</a><a href="qr-scanner.html" data-i18n="scan">Scan</a></nav>
+    <span class="local-badge" data-i18n="browserOnly">Browser only</span>
   </header>
 
-  <main class="workspace">
-    <div class="page-heading"><div><div class="eyebrow" data-i18n-text="workspace"><span class="eyebrow-line"></span> YOUR QR WORKSPACE</div><h1 data-i18n-text="dynamicHero">Make every scan <em data-i18n="dynamicHeroAccent">count.</em></h1><p data-i18n="dynamicIntro">Create a dynamic QR that feels like your brand. It refreshes automatically, right in your browser.</p></div><div class="heading-index" aria-hidden="true">02 <span data-i18n="indexDynamic">/ DYNAMIC</span></div></div>
+  <main class="workspace rotating-workspace">
     <div class="studio-grid">
       <section class="preview-card" aria-labelledby="preview-heading">
-        <div class="card-top"><div><span class="section-kicker" data-i18n="livePreview">LIVE PREVIEW</span><h2 id="preview-heading" data-i18n="yourDynamic">Your dynamic QR</h2></div><span class="live-pill" data-i18n-text="live"><span></span> Live</span></div>
+        <div class="card-top"><div><span class="section-kicker" data-i18n="livePreview">LIVE PREVIEW</span><h1 id="preview-heading" data-i18n="dynamic">Rotating QR</h1></div><span class="live-pill" data-i18n-text="live"><span></span> Live</span></div>
+        <p class="rotating-intro" data-i18n="dynamicIntro">A new random code appears every 4 seconds for QR Studio’s scanner to check, and it cannot change a destination.</p>
         <div class="qr-stage"><div class="qr-paper"><svg id="flow-border" class="flow-border" data-flow-style="classic" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="flow-spectrum" x1="0%" y1="0%" x2="100%" y2="100%"><stop class="flow-stop spectrum-a" offset="0%"/><stop class="flow-stop spectrum-b" offset="50%"/><stop class="flow-stop spectrum-c" offset="100%"/></linearGradient></defs><rect class="flow-border-track" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-one" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-two" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-three" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/><rect class="flow-border-light beam-four" x="1" y="1" width="98" height="98" rx="3" pathLength="100"/></svg><div class="brand-name" id="brand-name" data-i18n="yourBrand">Your Brand</div><div class="qr-frame" id="qr-frame"><canvas id="qr" width="360" height="360" role="img" aria-label="Dynamic QR code" data-i18n-aria-label="dynamicQr"></canvas><canvas class="qr-transition" id="qr-transition" width="360" height="360" aria-hidden="true" hidden></canvas></div><div class="paper-footer" data-i18n-text="readyToScanPaper"><span></span> READY TO SCAN <span></span></div></div></div>
         <div id="status" class="visually-hidden" role="status" data-i18n="preparingQr">Preparing a QR…</div>
-        <div class="preview-bottom"><div class="refresh-info"><span class="refresh-icon" aria-hidden="true">↻</span><div><strong data-i18n="alwaysFresh">Always fresh</strong><small data-i18n="refreshInterval">Automatically refreshes every 4 seconds</small></div></div><div class="preview-actions"><button class="button button-secondary" id="preview-motion" type="button" data-i18n="previewMotion">Preview motion</button><button class="button button-primary" id="refresh" type="button" data-i18n-text="refreshQr"><span aria-hidden="true">↻</span> Refresh QR</button></div></div>
+        <div class="preview-bottom"><div class="preview-actions"><button class="button button-secondary" id="preview-motion" type="button" data-i18n="previewMotion">Preview motion</button><button class="button button-primary" id="refresh" type="button" data-i18n-text="refreshQr"><span aria-hidden="true">↻</span> Refresh QR</button></div></div>
         <p id="motion-note" class="motion-note" role="status" data-i18n="motionNote">Dots rearrange between codes. Scanning resumes when the animation finishes.</p>
       </section>
 
@@ -111,12 +111,12 @@
         <div class="settings-foot"><span aria-hidden="true">✳</span><p data-i18n-text="dynamicExpiry"><strong data-i18n="quickPreview">Made for a quick preview.</strong><br>Codes are generated on this device. Expiry is not a security guarantee.</p></div>
       </aside>
     </div>
-    <footer class="site-footer"><span data-i18n-text="designedToMove"><b class="footer-brand">QR Studio</b> DESIGNED TO MOVE <span aria-hidden="true">✳</span></span><a href="privacy.html" data-i18n="privacy">Privacy</a><a href="qr-scanner.html" data-i18n-text="openScannerReady">Ready to scan? Open scanner <span aria-hidden="true">↗</span></a><select class="language-choice" data-language data-i18n-aria-label="language" aria-label="Language"><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="ms" lang="ms">Bahasa Melayu</option></select></footer>
+    <footer class="site-footer"><span data-i18n-text="designedToMove"><b class="footer-brand">QR Studio</b> DESIGNED TO MOVE <span aria-hidden="true">✳</span></span><a href="privacy.html" data-i18n="privacy">Privacy</a><a href="qr-scanner.html" data-i18n="openScannerReady">Ready to scan? Open scanner</a><select class="language-choice" data-language data-i18n-aria-label="language" aria-label="Language"><option value="en" lang="en">English</option><option value="zh" lang="zh-Hans">简体中文</option><option value="ms" lang="ms">Bahasa Melayu</option></select></footer>
     <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status" data-i18n="version">Version</span><button type="button" class="pwa-link" data-pwa-check data-i18n="checkUpdates">Check updates</button></div>
   </main>
-  <script src="i18n.js?v=1.6.1"></script>
+  <script src="i18n.js?v=1.7.0"></script>
   <script src="rust-demo/engine-loader.js"></script>
-  <script src="rust-demo/payload-request.js"></script><script src="rust-demo/dot-plan.js"></script><script src="qr-encoder.js?v=1.6.1"></script><script src="qr-generator.js?v=1.6.1"></script>
-<script src="version.js?v=1.6.1"></script><script src="pwa.js?v=1.6.1"></script>
+  <script src="rust-demo/payload-request.js"></script><script src="rust-demo/dot-plan.js"></script><script src="qr-encoder.js?v=1.7.0"></script><script src="qr-generator.js?v=1.7.0"></script>
+<script src="version.js?v=1.7.0"></script><script src="pwa.js?v=1.7.0"></script>
 </body>
 </html>

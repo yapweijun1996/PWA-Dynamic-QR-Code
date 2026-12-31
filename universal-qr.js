@@ -49,7 +49,14 @@ if (typeof document !== 'undefined') {
   const warning = document.getElementById('universal-warning');
   const info = document.getElementById('universal-info');
   const download = document.getElementById('universal-download');
+  const share = document.getElementById('universal-share');
+  const copyImage = document.getElementById('universal-copy-image');
+  const actionStatus = document.getElementById('universal-action-status');
+  const canShareFile = typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+  const canCopyImage = typeof navigator.clipboard?.write === 'function' &&
+    typeof ClipboardItem === 'function' && (ClipboardItem.supports?.('image/png') ?? true);
   let current = null, activeMask = null, rotation = null;
+  let png = null, shareData = null, pngRevision = 0;
 
   function reveal(element) {
     element.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -59,6 +66,10 @@ if (typeof document !== 'undefined') {
     clearTimeout(rotation); rotation = null; current = null; activeMask = null;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvas.hidden = true; placeholder.hidden = false; download.disabled = true;
+    pngRevision++;
+    png = shareData = null;
+    share.hidden = copyImage.hidden = true;
+    QrI18n.set(actionStatus);
     QrI18n.set(info); QrI18n.set(warning); QrI18n.set(message, key);
   }
 
@@ -92,6 +103,28 @@ if (typeof document !== 'undefined') {
     clearResult('enterContent');
   }
 
+  function prepareImage() {
+    if (!canShareFile && !canCopyImage) return;
+    const revision = ++pngRevision;
+    png = shareData = null;
+    share.disabled = copyImage.disabled = true;
+    canvas.toBlob(blob => {
+      if (revision !== pngRevision) return;
+      if (!blob) {
+        QrI18n.set(actionStatus, 'imageFailed');
+        return;
+      }
+      png = blob;
+      if (canShareFile) {
+        const data = { files: [new File([png], 'qr-code.png', { type: 'image/png' })] };
+        if (navigator.canShare(data)) shareData = data;
+      }
+      share.hidden = !shareData;
+      copyImage.hidden = !canCopyImage;
+      share.disabled = copyImage.disabled = false;
+    }, 'image/png');
+  }
+
   function renderValue(value, level, mask) {
     const qr = makeUniversalQr(QrEncoder, value, level, mask);
     const n = qr.getModuleCount(), scale = 8, quiet = 4;
@@ -104,6 +137,7 @@ if (typeof document !== 'undefined') {
     activeMask = qr.getMaskPattern();
     QrI18n.set(info, 'universalInfo', { version: (n - 17) / 4, n, level, mask: activeMask });
     canvas.hidden = false; placeholder.hidden = true; download.disabled = false;
+    prepareImage();
   }
 
   function scheduleRotation() {
@@ -122,7 +156,13 @@ if (typeof document !== 'undefined') {
 
   typeSelect.addEventListener('change', renderFields);
   fieldsBox.addEventListener('input', () => clearResult('contentChanged'));
-  fieldsBox.addEventListener('change', () => clearResult('contentChanged'));
+  fieldsBox.addEventListener('change', event => {
+    if (event.target.name === 'security') {
+      const password = form.elements.namedItem('password');
+      password.closest('label').hidden = password.disabled = event.target.value === 'nopass';
+    }
+    clearResult('contentChanged');
+  });
   levelSelect.addEventListener('change', () => clearResult('settingsChanged'));
   colorSelect.addEventListener('change', () => {
     document.querySelector('.universal-paper .flow-border').style.setProperty('--flow-color', colorSelect.value);
@@ -166,6 +206,22 @@ if (typeof document !== 'undefined') {
       link.href = url; link.download = 'qr-code.png'; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, 'image/png');
+  });
+  async function useImage(action, errorKey, successKey) {
+    const requested = current;
+    try {
+      // The browser API must start during the tap, using the already prepared PNG.
+      await action();
+      if (current === requested) QrI18n.set(actionStatus, successKey);
+    } catch (error) {
+      if (current === requested && error?.name !== 'AbortError') QrI18n.set(actionStatus, errorKey);
+    }
+  }
+  share.addEventListener('click', () => {
+    if (shareData) return useImage(() => navigator.share(shareData), 'shareImageFailed');
+  });
+  copyImage.addEventListener('click', () => {
+    if (png) return useImage(() => navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]), 'copyImageFailed', 'imageCopied');
   });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(rotation); rotation = null; } else scheduleRotation(); });
   renderFields();
