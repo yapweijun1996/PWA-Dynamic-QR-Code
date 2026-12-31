@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1
+
+- Save, Share and Copy keep keyboard and TV remote focus during mask rotation. Each exports the QR code currently shown.
+
 ## 2.1.0
 
 - Added free Reed, Petal and Prism styles to all 24 Create types. Plain remains the default. The styles use the selected ink and work offline.

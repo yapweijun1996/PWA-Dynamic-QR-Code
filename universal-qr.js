@@ -205,8 +205,9 @@ if (typeof document !== 'undefined') {
     ++revision;
     clearTimeout(rotation);
     clearTimeout(errorTimer);
-    cancelImage();
-    current = null;
+    cancelPendingImage();
+    current = png = null;
+    download.disabled = share.disabled = copyImage.disabled = true;
     QrI18n.set(artStatus);
     const preview = byId('link-preview');
     if (preview) preview.textContent = '';
@@ -238,14 +239,14 @@ if (typeof document !== 'undefined') {
     QrI18n.set(message, key);
   }
 
-  function cancelImage() {
+  function cancelPendingImage() {
     clearTimeout(pngTimer);
     checker?.terminate();
-    checker = png = null;
-    download.disabled = share.disabled = copyImage.disabled = true;
+    checker = null;
   }
 
   function show(qr) {
+    activeMask = qr.getMaskPattern();
     const n = qr.getModuleCount();
     QrI18n.set(info, 'universalInfo', { version: (n - 17) / 4, n, level: level.value, mask: activeMask });
     QrI18n.set(warning, universalWarning(type, current.fields, current.value, (n + 8) * 8));
@@ -254,20 +255,24 @@ if (typeof document !== 'undefined') {
     QrI18n.set(byId('ready'), 'qrReady');
   }
 
-  function publish(blob) {
+  function publish(qr, target, blob) {
+    if (target !== canvas) {
+      canvas.width = canvas.height = target.width;
+      canvas.getContext('2d').drawImage(target, 0, 0);
+      show(qr);
+    }
     png = blob;
     scheduleRotation();
     download.disabled = share.disabled = copyImage.disabled = false;
   }
 
-  // Keep the previous verified frame during mask rotation. Edits clear it.
-  // Only the detached canvas sees unverified pixels, including the centre logo.
+  // Stage rotations offscreen so the visible frame and its PNG change together.
+  // Edits clear the previous PNG, allowing an immediate Plain preview.
   function draw(qr) {
-    cancelImage();
+    cancelPendingImage();
     const version = ++revision;
-    activeMask = qr.getMaskPattern();
     const styled = art.value !== 'plain';
-    const target = styled ? document.createElement('canvas') : canvas;
+    const target = styled || png ? document.createElement('canvas') : canvas;
     target.width = target.height = size();
 
     function fallback() {
@@ -290,10 +295,7 @@ if (typeof document !== 'undefined') {
         worker.terminate();
         checker = null;
         if (!passed) return fallback();
-        canvas.width = canvas.height = target.width;
-        canvas.getContext('2d').drawImage(target, 0, 0);
-        show(qr);
-        publish(blob);
+        publish(qr, target, blob);
       };
       worker.onmessage = event => finish(event.data === true);
       worker.onerror = worker.onmessageerror = () => finish(false);
@@ -304,10 +306,10 @@ if (typeof document !== 'undefined') {
     // Prepare files before the tap so iOS can share or copy during user activation.
     function prepare() {
       try {
-        if (styled) QrArt.draw(target, qr, art.value, ink(), logo);
+        if (target !== canvas) QrArt.draw(target, qr, art.value, ink(), logo);
         target.toBlob(blob => {
           if (version !== revision) return;
-          if (!styled) return blob ? publish(blob) : QrI18n.set(actionStatus, 'imageFailed');
+          if (!styled) return blob ? publish(qr, target, blob) : QrI18n.set(actionStatus, 'imageFailed');
           if (!blob) return fallback();
           try { check(blob); } catch { fallback(); }
         }, 'image/png');
@@ -316,7 +318,7 @@ if (typeof document !== 'undefined') {
         else QrI18n.set(actionStatus, 'imageFailed');
       }
     }
-    if (!styled) {
+    if (target === canvas) {
       QrArt.draw(canvas, qr, 'plain', ink(), logo);
       show(qr);
     }

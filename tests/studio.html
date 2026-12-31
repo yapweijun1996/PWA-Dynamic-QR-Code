@@ -142,6 +142,47 @@ async function run() {
   } finally {
     proto.toBlob = original;
   }
+
+  // Hold the next mask's PNG so we can use Save in the middle of a redraw.
+  const mask = find('#universal-mask');
+  mask.value = 'rotate';
+  mask.dispatchEvent(new Event('change', { bubbles: true }));
+  await result();
+  const save = find('#universal-download');
+  save.focus();
+  const before = qr.toDataURL();
+  const anchor = frame.contentWindow.HTMLAnchorElement.prototype;
+  const click = anchor.click;
+  let release, saved;
+  proto.toBlob = function (callback, ...args) {
+    original.call(this, blob => { release = () => callback(blob); }, ...args);
+  };
+  anchor.click = function () { saved = fetch(this.href).then(response => response.blob()); };
+  async function checkSave() {
+    check(doc.activeElement === save && actions() === 3, 'rotation interrupted export focus');
+    saved = null;
+    save.click();
+    check(saved, 'Save unavailable during rotation');
+    const image = await createImageBitmap(await saved);
+    const copy = doc.createElement('canvas');
+    copy.width = copy.height = image.width;
+    copy.getContext('2d').drawImage(image, 0, 0);
+    image.close();
+    check(copy.toDataURL() === qr.toDataURL(), 'Save did not match the visible mask');
+  }
+  try {
+    for (let i = 0; i < 200 && !release; i++) await wait(40);
+    check(release && qr.toDataURL() === before, 'mask changed before its PNG was ready or never rotated');
+    await checkSave();
+    release();
+    check(qr.toDataURL() !== before, 'new mask not shown');
+    await checkSave();
+    input('text', 'Edited');
+    check(qr.hidden && !actions(), 'edit retained rotating image');
+  } finally {
+    proto.toBlob = original;
+    anchor.click = click;
+  }
   choose('prism');
   await wait(100);
   find('#universal-clear').click();
@@ -149,7 +190,7 @@ async function run() {
   check(selected() === 'plain' && qr.hidden && !actions(), 'stale art after Clear');
 }
 frame.onload = () => run().then(() => {
-  statusNode.textContent = 'PASS · 24 live previews, art styles, logos, fallback, validation and layout checked';
+  statusNode.textContent = 'PASS · 24 live previews, art styles, logos, fallback, rotation, validation and layout checked';
 }, error => {
   statusNode.textContent = 'FAIL · ' + error.message;
   throw error;
