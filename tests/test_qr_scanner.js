@@ -22,11 +22,14 @@ const context = {
   },
 };
 let cameraRequest = async () => ({ getTracks: () => [{ stop: () => { stopped++; } }] });
+let reducedMotion = false;
+const scrolls = [];
 const elements = {
   camera: { readyState: 4, videoWidth: 360, videoHeight: 640, play: async () => {}, getBoundingClientRect: () => preview },
   frame: { getContext: () => context },
   start: { disabled: false, addEventListener() {} }, stop: { disabled: true, addEventListener() {} },
-  status: { textContent: '' }, 'scan-result': { hidden: true }, 'scan-value': { textContent: '' },
+  status: { textContent: '' }, 'scan-value': { textContent: '' },
+  'scan-result': { hidden: true, scrollIntoView(options) { assert.equal(this.hidden, false); scrolls.push(options); } },
 };
 const sandbox = {
   QrI18n: require('../i18n.js'),
@@ -36,6 +39,7 @@ const sandbox = {
   },
   navigator: { mediaDevices: { getUserMedia: (...args) => cameraRequest(...args) } },
   window: { addEventListener() {} }, Date: { now: () => now },
+  matchMedia: query => ({ matches: query === '(prefers-reduced-motion: reduce)' && reducedMotion }),
   requestAnimationFrame: callback => { frame = callback; return 1; },
   cancelAnimationFrame: () => { frame = null; }, TextDecoder, TextEncoder, Uint8Array,
   Worker: class {
@@ -98,16 +102,21 @@ for (const file of ['qr-camera.js', 'qr-scanner.js']) {
   nextCode = 'Q1:bad'; await frame(500);
   assert.match(elements.status.textContent, /invalid/i);
   assert.ok(frame, 'invalid dynamic QR must continue scanning');
+  assert.equal(scrolls.length, 0, 'skipped codes do not scroll the page');
   nextCode = value(10001); await frame(600);
   assert.equal(elements['scan-value'].textContent, nextCode);
   assert.equal(elements['scan-result'].hidden, false);
   assert.equal(stopped, 1);
+  assert.equal(scrolls[0].block, 'nearest');
+  assert.equal(scrolls[0].behavior, 'smooth');
   await sandbox.startCamera();
   assert.equal(elements['scan-result'].hidden, true);
   assert.equal(elements['scan-value'].textContent, '');
+  reducedMotion = true;
   nextCode = '<img src=x onerror=alert(1)>'; await frame(100);
   assert.equal(elements['scan-value'].textContent, nextCode);
   assert.equal(stopped, 2);
+  assert.equal(scrolls[1].behavior, 'auto');
   const originalRequest = cameraRequest;
   let resolveCamera;
   cameraRequest = () => new Promise(resolve => { resolveCamera = resolve; });

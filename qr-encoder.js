@@ -63,9 +63,21 @@ const QrEncoder = (() => {
   // vcard, location, event) from the strings the user typed. Throws an Error whose message is shown to the user.
   function buildPayload(type, fields) {
     if (!engine) throw new Error('QR engine is still loading.');
+    if (type === 'url' && typeof fields.url === 'string') {
+      const raw = fields.url.trim();
+      const authority = /^(?:[a-z][a-z0-9+.-]*:\/\/|\/\/)?([^/?#]*)/i.exec(raw)[1];
+      // Check the address before the URL parser can remove whitespace or repair the slashes.
+      if (raw && (!authority || /[\s\\]/.test(authority) || /^https?(?:\/\/|:\/(?!\/))/i.test(raw))) {
+        throw new Error('Enter a valid website URL.');
+      }
+    }
     const { kind, bytes } = payloadRequest(type, fields);
     put(bytes);
-    return payloadResult(engine.build_payload(kind));
+    const value = payloadResult(engine.build_payload(kind));
+    if (type === 'url' && /^https\.?$|%20/.test(new URL(value).hostname)) {
+      throw new Error('Enter a valid website URL.');
+    }
+    return value;
   }
 
   // Q1:<base32 of the random bytes>:<expiry in base 36>, valid for four seconds from `now` (whole milliseconds).

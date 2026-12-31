@@ -90,7 +90,7 @@ for (const page of ['index.html', 'dynamic.html']) {
   const html = read(page);
   const position = name => html.indexOf(`<script src="${name}"></script>`);
   for (const dependency of ['rust-demo/engine-loader.js', 'rust-demo/payload-request.js', 'rust-demo/dot-plan.js']) {
-    assert.ok(position(dependency) >= 0 && position(dependency) < position('qr-encoder.js'), `${page}: ${dependency} before qr-encoder.js`);
+    assert.ok(position(dependency) >= 0 && position(dependency) < position(assetUrl('qr-encoder.js')), `${page}: ${dependency} before qr-encoder.js`);
   }
 }
 for (const page of pages) {

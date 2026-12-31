@@ -27,7 +27,13 @@ function makeUniversalQr(encoder, value, level, mask) {
   return qr;
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { UNIVERSAL_TYPES, makeUniversalQr };
+function universalWarning(type, fields, value, width) {
+  if (type === 'wifi') return fields.security === 'nopass' ? undefined : 'wifiWarning';
+  if (value.startsWith('Q1:')) return 'q1Warning';
+  if (width > 520) return 'denseWarning';
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { UNIVERSAL_TYPES, makeUniversalQr, universalWarning };
 
 if (typeof document !== 'undefined') {
   const form = document.getElementById('universal-form');
@@ -44,6 +50,10 @@ if (typeof document !== 'undefined') {
   const info = document.getElementById('universal-info');
   const download = document.getElementById('universal-download');
   let current = null, activeMask = null, rotation = null;
+
+  function reveal(element) {
+    element.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
 
   function clearResult(key) {
     clearTimeout(rotation); rotation = null; current = null; activeMask = null;
@@ -135,12 +145,14 @@ if (typeof document !== 'undefined') {
       renderValue(value, levelSelect.value, selectedMask());
       current = { value, level: levelSelect.value };
       QrI18n.set(message, 'qrReady');
-      if (typeSelect.value === 'wifi') QrI18n.set(warning, 'wifiWarning');
-      else if (value.startsWith('Q1:')) QrI18n.set(warning, 'q1Warning');
-      else if (canvas.width > 520) QrI18n.set(warning, 'denseWarning');
+      QrI18n.set(warning, universalWarning(typeSelect.value, fields, value, canvas.width));
       scheduleRotation();
+      const { top, bottom } = canvas.getBoundingClientRect();
+      if (top < 0 || bottom > window.innerHeight) reveal(canvas.closest('.preview-card'));
     } catch (error) {
       clearResult(QrI18n.errorKey(error, 'generateFailed'));
+      message.focus({ preventScroll: true });
+      reveal(message);
     }
   });
   document.getElementById('universal-clear').addEventListener('click', () => { form.reset(); renderFields(); });

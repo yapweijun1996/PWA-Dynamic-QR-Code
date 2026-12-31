@@ -131,6 +131,7 @@ async function scanFrame(timestamp) {
           else QrI18n.set(resultValue, 'empty');
           resultPanel.hidden = false;
           QrI18n.set(status, result === 'valid' ? 'scannedDynamic' : message);
+          resultPanel.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
           return;
         }
         QrI18n.set(status, result === 'expired' ? 'scanExpired' : 'scanInvalid');

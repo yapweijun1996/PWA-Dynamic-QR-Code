@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
-const { makeUniversalQr } = require('../universal-qr.js');
+const { makeUniversalQr, universalWarning } = require('../universal-qr.js');
+const { dictionaries, errorKey } = require('../i18n.js');
 const qrcode = require('../vendor/qrcode-generator/qrcode.js');
 const QrEncoder = require('./load_qr_encoder.js');
 const jsQR = require('../vendor/jsqr/jsQR.js');
@@ -7,6 +8,17 @@ const jsQR = require('../vendor/jsqr/jsQR.js');
 const build = (type, fields) => QrEncoder.buildPayload(type, fields);
 
 assert.equal(build('url', { url: 'example.com/a?x=1' }), 'https://example.com/a?x=1');
+assert.equal(build('url', { url: '例子.测试:8443/a?x=hello world' }), 'https://xn--fsqu00a.xn--0zwm56d:8443/a?x=hello%20world');
+assert.equal(build('url', { url: 'localhost:3000/a' }), 'https://localhost:3000/a');
+assert.equal(build('url', { url: 'http://127.0.0.1:8080/a' }), 'http://127.0.0.1:8080/a');
+assert.equal(build('url', { url: '[::1]:8080/a' }), 'https://[::1]:8080/a');
+assert.equal(build('url', { url: '//example.org/a' }), 'https://example.org/a');
+for (const url of ['https//example.org/cafe', 'http//example.org', 'http:/example.org', 'https:///example.org', '/example.org',
+  'tea shop.example.org/menu', 'https://tea\tshop.example.org', 'tea%20shop.example.org', 'https', 'https://HTTPS:8443/a', 'https.']) {
+  assert.throws(() => build('url', { url }), error => errorKey(error) === 'errorInvalidUrl', url);
+}
+for (const dictionary of Object.values(dictionaries)) assert.ok(dictionary.errorInvalidUrl);
+assert.throws(() => build('url', { url: 'ftp://example.org' }), /HTTP or HTTPS/);
 assert.throws(() => build('url', { url: 'javascript:alert(1)' }));
 assert.equal(build('text', { text: '  Hello 世界 👋  ' }), '  Hello 世界 👋  ');
 assert.equal(build('number', { number: '00123' }), '00123');
@@ -24,6 +36,12 @@ assert.equal(build('wifi', { security: 'WPA', ssid: '  office;east  ', password:
 assert.equal(build('wifi', { security: 'nopass', ssid: 'cafe' }), 'WIFI:T:nopass;S:"cafe";;');
 assert.equal(build('wifi', { security: 'nopass', ssid: '  ' }), 'WIFI:T:nopass;S:  ;;');
 assert.throws(() => build('wifi', { security: 'WPA', ssid: 'office' }), /password/i);
+for (const security of ['WPA', 'WEP', 'nopass']) {
+  const fields = { security, ssid: 'Teal Guest', password: 'previous password' };
+  const value = build('wifi', fields);
+  if (security === 'nopass') assert.equal(value, 'WIFI:T:nopass;S:Teal Guest;;');
+  assert.equal(universalWarning('wifi', fields, value, 296), security === 'nopass' ? undefined : 'wifiWarning');
+}
 assert.equal(build('location', { latitude: '1.3521', longitude: '103.8198' }), 'geo:1.3521,103.8198');
 assert.throws(() => build('location', { latitude: '91', longitude: '0' }), /latitude/i);
 assert.throws(() => build('location', { latitude: '0x10', longitude: '0' }), /decimal/i);
