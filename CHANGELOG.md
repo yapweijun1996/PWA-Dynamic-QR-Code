@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- Fixed QR colour swatches and border samples when the site allows styles only from its own origin.
+
 ## 2.0.0
 
 - The Create page now groups 24 QR types under Contact, Social, Business and Basic. Phones keep Link, WhatsApp, Wi-Fi and More in the quick row alongside the selected type. Desktop shows the full picker beside the preview.

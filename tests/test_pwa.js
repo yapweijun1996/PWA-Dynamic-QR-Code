@@ -92,6 +92,17 @@ const staging = fs.mkdtempSync(path.join(root, '.pwa-package-'));
 try {
   const site = path.join(staging, '_site');
   execFileSync('sh', [path.join(root, 'tools/package-site.sh'), '_site'], { cwd: staging, stdio: 'inherit' });
+  for (const page of fs.readdirSync(site, { recursive: true }).filter(file => /\.html$/i.test(file))) {
+    const html = fs.readFileSync(path.join(site, page), 'utf8');
+    const tags = html.matchAll(/<!--[\s\S]*?-->|<([a-z][\w:-]*)(?=[\s/>])((?:[^"'<>]|"[^"]*"|'[^']*')*)>/gi);
+    for (const [, tag, attributes] of tags) {
+      if (!tag) continue;
+      assert.notEqual(tag.toLowerCase(), 'style', `${page}: inline style blocks are blocked by CSP`);
+      for (const [, name] of attributes.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g)) {
+        assert.notEqual(name.toLowerCase(), 'style', `${page}: inline style attributes are blocked by CSP`);
+      }
+    }
+  }
   for (const file of new Set([...files, ...manifest.icons.map(icon => icon.src)])) {
     assert.deepEqual(fs.readFileSync(path.join(site, file)), fs.readFileSync(path.join(root, file)), `${file} is published unchanged`);
   }

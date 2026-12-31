@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0d141b" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Create and check codes that rotate every four seconds." data-i18n-content="descDynamic">
   <title data-i18n="titleDynamic">Rotating QR · QR Studio</title>
-  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=2.0.0"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=2.0.0">
+  <link rel="icon" href="assets/sample-logo.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest?v=2.0.1"><link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=2.0.1">
 </head>
 <body class="dynamic">
   <header class="site-header">
@@ -37,10 +37,10 @@
       <details class="settings-section"><summary><span data-i18n-text="appearance"><i data-icon="palette"></i> Appearance</span><i data-icon="right"></i></summary>
           <div class="settings-content"><label class="field" data-i18n-text="brandName">Brand name<input id="brand-input" type="text" maxlength="32" placeholder="Your Brand" data-i18n-placeholder="yourBrand"></label>
             <fieldset id="qr-color" class="appearance-field"><legend data-i18n-text="qrColor">QR color <span data-i18n="choosePalette">Choose a palette</span></legend><div class="color-options">
-              <label class="color-choice"><input type="radio" name="qr-color" value="#183d32" checked><span class="color-swatch" style="--swatch:#183d32"></span><span data-i18n="forest">Forest</span></label>
-              <label class="color-choice"><input type="radio" name="qr-color" value="#111827"><span class="color-swatch" style="--swatch:#111827"></span><span data-i18n="ink">Ink</span></label>
-              <label class="color-choice"><input type="radio" name="qr-color" value="#173a70"><span class="color-swatch" style="--swatch:#173a70"></span><span data-i18n="midnight">Midnight</span></label>
-              <label class="color-choice"><input type="radio" name="qr-color" value="#532652"><span class="color-swatch" style="--swatch:#532652"></span><span data-i18n="plum">Plum</span></label>
+              <label class="color-choice"><input type="radio" name="qr-color" value="#183d32" checked><span class="color-swatch"></span><span data-i18n="forest">Forest</span></label>
+              <label class="color-choice"><input type="radio" name="qr-color" value="#111827"><span class="color-swatch"></span><span data-i18n="ink">Ink</span></label>
+              <label class="color-choice"><input type="radio" name="qr-color" value="#173a70"><span class="color-swatch"></span><span data-i18n="midnight">Midnight</span></label>
+              <label class="color-choice"><input type="radio" name="qr-color" value="#532652"><span class="color-swatch"></span><span data-i18n="plum">Plum</span></label>
             </div></fieldset>
             <fieldset id="qr-style" class="appearance-field"><legend data-i18n-text="moduleStyle">Module style <span data-i18n="chooseShape">Choose a shape</span></legend><div class="shape-options">
               <label class="shape-choice"><input type="radio" name="qr-style" value="dots" checked><span class="shape-card"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><pattern id="preview-dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="3" fill="currentColor"/></pattern></defs><rect width="32" height="32" fill="url(#preview-dots)"/></svg><span data-i18n="dots">Dots</span></span></label>
@@ -82,29 +82,29 @@
             <label class="border-choice"><input type="radio" name="border-style" value="aurora"><span class="border-card"><span class="border-sample" data-sample="aurora" aria-hidden="true"></span><span data-i18n="auroraFlow">Aurora Flow</span></span></label>
             <label class="border-choice"><input type="radio" name="border-style" value="corner-chase"><span class="border-card"><span class="border-sample" data-sample="corner-chase" aria-hidden="true"></span><span data-i18n="cornerChase">Corner Chase</span></span></label>
             <div class="border-group-label" data-i18n="borderBeam">Border beam</div>
-            <label class="border-choice"><input type="radio" name="border-style" value="quantum"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#12d9b0" aria-hidden="true"></span><span data-i18n="quantumBeam">Quantum Beam</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="triple-orbit"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#30cf83" aria-hidden="true"></span><span data-i18n="tripleOrbit">Triple Orbit</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="photon-collision"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#e849a5" aria-hidden="true"></span><span data-i18n="photonCollision">Photon Collision</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="elastic-beam"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#8a70ec" aria-hidden="true"></span><span data-i18n="elasticBeam">Elastic Beam</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="laser-sweep"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#11dca7" aria-hidden="true"></span><span data-i18n="laserSweep">Laser Sweep</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="quantum"><span class="border-card"><span class="border-sample beam-sample" aria-hidden="true"></span><span data-i18n="quantumBeam">Quantum Beam</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="triple-orbit"><span class="border-card"><span class="border-sample beam-sample" aria-hidden="true"></span><span data-i18n="tripleOrbit">Triple Orbit</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="photon-collision"><span class="border-card"><span class="border-sample beam-sample" aria-hidden="true"></span><span data-i18n="photonCollision">Photon Collision</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="elastic-beam"><span class="border-card"><span class="border-sample beam-sample" aria-hidden="true"></span><span data-i18n="elasticBeam">Elastic Beam</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="laser-sweep"><span class="border-card"><span class="border-sample beam-sample" aria-hidden="true"></span><span data-i18n="laserSweep">Laser Sweep</span></span></label>
             <div class="border-group-label" data-i18n="liquidBorder">Liquid border</div>
-            <label class="border-choice"><input type="radio" name="border-style" value="liquid-mercury"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#879bb2" aria-hidden="true"></span><span data-i18n="liquidMercury">Liquid Mercury</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="liquid-emerald"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#10b77c" aria-hidden="true"></span><span data-i18n="liquidEmerald">Liquid Emerald</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="viscous-flow"><span class="border-card"><span class="border-sample beam-sample" style="--sample:#f08a36" aria-hidden="true"></span><span data-i18n="viscousFlow">Viscous Flow</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="liquid-wave"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#00d7ba;--sample-b:#489fff;--sample-c:#245fff" aria-hidden="true"></span><span data-i18n="liquidWave">Liquid Wave</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="plasma-fusion"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#ff5f8c;--sample-b:#ec51c8;--sample-c:#a755ff" aria-hidden="true"></span><span data-i18n="plasmaFusion">Plasma Fusion</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="liquid-mercury"><span class="border-card"><span class="border-sample beam-sample" aria-hidden="true"></span><span data-i18n="liquidMercury">Liquid Mercury</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="liquid-emerald"><span class="border-card"><span class="border-sample beam-sample" aria-hidden="true"></span><span data-i18n="liquidEmerald">Liquid Emerald</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="viscous-flow"><span class="border-card"><span class="border-sample beam-sample" aria-hidden="true"></span><span data-i18n="viscousFlow">Viscous Flow</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="liquid-wave"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="liquidWave">Liquid Wave</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="plasma-fusion"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="plasmaFusion">Plasma Fusion</span></span></label>
             <div class="border-group-label" data-i18n="auroraBorder">Aurora border</div>
-            <label class="border-choice"><input type="radio" name="border-style" value="northern-lights"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#4be6a2;--sample-b:#10cfdf;--sample-c:#4278ff" aria-hidden="true"></span><span data-i18n="northernLights">Northern Lights</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="nebula-aurora"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#ff59bc;--sample-b:#a36aff;--sample-c:#536bff" aria-hidden="true"></span><span data-i18n="nebulaAurora">Nebula Aurora</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="solar-aurora"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#f7d46b;--sample-b:#ffad46;--sample-c:#ff634c" aria-hidden="true"></span><span data-i18n="solarAurora">Solar Aurora</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="ocean-aurora"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#3d90ff;--sample-b:#1dd6ef;--sample-c:#00dcb5" aria-hidden="true"></span><span data-i18n="oceanAurora">Ocean Aurora</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="polar-halo"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#96c3ff;--sample-b:#c8f3ff;--sample-c:#6a9aff" aria-hidden="true"></span><span data-i18n="polarHalo">Polar Halo</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="northern-lights"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="northernLights">Northern Lights</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="nebula-aurora"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="nebulaAurora">Nebula Aurora</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="solar-aurora"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="solarAurora">Solar Aurora</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="ocean-aurora"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="oceanAurora">Ocean Aurora</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="polar-halo"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="polarHalo">Polar Halo</span></span></label>
             <div class="border-group-label" data-i18n="gradientBorder">Gradient border</div>
-            <label class="border-choice"><input type="radio" name="border-style" value="chromatic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#9a5cff;--sample-b:#ff57b9;--sample-c:#25c9f4" aria-hidden="true"></span><span data-i18n="chromaticGradient">Chromatic Gradient</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="prismatic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#45e6b2;--sample-b:#ff80d5;--sample-c:#8867ff" aria-hidden="true"></span><span data-i18n="prismaticGradient">Prismatic Gradient</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="metallic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#8f7756;--sample-b:#e7c88c;--sample-c:#ad8b54" aria-hidden="true"></span><span data-i18n="metallicGradient">Metallic Gradient</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="mesh-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#638dff;--sample-b:#62bedb;--sample-c:#d093ae" aria-hidden="true"></span><span data-i18n="meshGradient">Mesh Gradient</span></span></label>
-            <label class="border-choice"><input type="radio" name="border-style" value="holographic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" style="--sample-a:#ffa6d9;--sample-b:#9cf7d6;--sample-c:#b4a7ff" aria-hidden="true"></span><span data-i18n="holographicGradient">Holographic Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="chromatic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="chromaticGradient">Chromatic Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="prismatic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="prismaticGradient">Prismatic Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="metallic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="metallicGradient">Metallic Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="mesh-gradient"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="meshGradient">Mesh Gradient</span></span></label>
+            <label class="border-choice"><input type="radio" name="border-style" value="holographic-gradient"><span class="border-card"><span class="border-sample spectrum-sample" aria-hidden="true"></span><span data-i18n="holographicGradient">Holographic Gradient</span></span></label>
           </fieldset><p class="appearance-hint" data-i18n="borderHelp">Border motion runs independently of QR refresh.</p></div></details>
         <details class="settings-section"><summary><span data-i18n-text="qrMaskPattern"><i data-icon="qr"></i> QR mask pattern</span><i data-icon="right"></i></summary><div class="settings-content mask-settings">
           <p class="field-help" data-i18n="dynamicMaskIntro">Masks change the QR pattern without encrypting its data. Auto selects a low-penalty pattern.</p>
@@ -124,10 +124,10 @@
     <a class="row" href="privacy.html"><i data-icon="shield"></i><span data-i18n="privacy">Privacy</span><i data-icon="right"></i></a>
     <div class="pwa-status" id="pwa-status"><span data-pwa-version role="status" data-i18n="version">Version</span><button type="button" class="pwa-link" data-pwa-check data-i18n="checkUpdates">Check updates</button></div>
   </dialog>
-  <script src="i18n.js?v=2.0.0"></script>
-  <script src="studio.js?v=2.0.0"></script>
+  <script src="i18n.js?v=2.0.1"></script>
+  <script src="studio.js?v=2.0.1"></script>
   <script src="rust-demo/engine-loader.js"></script>
-  <script src="rust-demo/payload-request.js"></script><script src="rust-demo/dot-plan.js"></script><script src="qr-encoder.js?v=2.0.0"></script><script src="qr-generator.js?v=2.0.0"></script>
-<script src="version.js?v=2.0.0"></script><script src="pwa.js?v=2.0.0"></script>
+  <script src="rust-demo/payload-request.js"></script><script src="rust-demo/dot-plan.js"></script><script src="qr-encoder.js?v=2.0.1"></script><script src="qr-generator.js?v=2.0.1"></script>
+<script src="version.js?v=2.0.1"></script><script src="pwa.js?v=2.0.1"></script>
 </body>
 </html>

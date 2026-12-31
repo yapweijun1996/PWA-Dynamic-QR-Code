@@ -1,6 +1,6 @@
 // Keep pages and assets on the active release until a waiting worker takes over.
 // Use fresh URLs for changed assets when an older worker serves a network navigation.
-importScripts('version.js?v=2.0.0');
+importScripts('version.js?v=2.0.1');
 
 const CACHE_PREFIX = 'dynamic-qr-';
 const CACHE = CACHE_PREFIX + self.APP_VERSION;
@@ -18,6 +18,9 @@ const PRECACHE = [
   'styles.css?v=2.0.0', 'version.js?v=2.0.0', 'pwa.js?v=2.0.0', 'i18n.js?v=2.0.0', 'manifest.webmanifest?v=2.0.0',
   'qr-encoder.js?v=2.0.0', 'qr-generator.js?v=2.0.0', 'universal-qr.js?v=2.0.0', 'qr-scanner.js?v=2.0.0',
   'studio.js', 'studio.js?v=2.0.0', 'link-presets.js', 'link-presets.js?v=2.0.0',
+  'styles.css?v=2.0.1', 'version.js?v=2.0.1', 'pwa.js?v=2.0.1', 'i18n.js?v=2.0.1', 'manifest.webmanifest?v=2.0.1',
+  'qr-encoder.js?v=2.0.1', 'qr-generator.js?v=2.0.1', 'universal-qr.js?v=2.0.1', 'qr-scanner.js?v=2.0.1',
+  'studio.js?v=2.0.1', 'link-presets.js?v=2.0.1',
   'pwa.js', 'qr-generator.js', 'universal-qr.js', 'qr-camera.js',
   'qr-scanner.js', 'qr-encoder.js', 'rust-demo/engine-loader.js', 'rust-demo/payload-request.js', 'rust-demo/dot-plan.js', 'rust-demo/worker.js', 'rust-demo/qr_engine.wasm',
   'manifest.webmanifest', 'manifest.webmanifest?static-home', 'assets/sample-logo.svg', 'assets/icons/icon-192.png',

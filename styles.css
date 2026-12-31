@@ -267,6 +267,10 @@ legend { margin-bottom: 10px; }
 }
 .color-choice, .shape-card { flex-direction: column; height: 100%; }
 .color-swatch { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--swatch); box-shadow: inset 0 0 0 1px #ffffff55; }
+.color-choice input[value="#183d32"] + .color-swatch { --swatch: #183d32; }
+.color-choice input[value="#111827"] + .color-swatch { --swatch: #111827; }
+.color-choice input[value="#173a70"] + .color-swatch { --swatch: #173a70; }
+.color-choice input[value="#532652"] + .color-swatch { --swatch: #532652; }
 .color-swatch .icon { display: none; width: 18px; color: white; stroke-width: 2.6; }
 .color-choice :checked + .color-swatch .icon { display: block; }
 .color-choice:has(:checked), input:checked + :is(.shape-card,.border-card), .sizes input:checked + span, .logo-actions :is([aria-pressed=true],.selected) {
@@ -370,6 +374,26 @@ legend { margin-bottom: 10px; }
 .border-sample.beam-sample::after{width:18px;box-shadow:-5px 0 4px currentColor}
 .border-sample.spectrum-sample{border:2px solid transparent;background:linear-gradient(#fff,#fff) padding-box,linear-gradient(120deg,var(--sample-a),var(--sample-b),var(--sample-c)) border-box}
 .border-sample.spectrum-sample::after{display:none}
+.border-choice input[value="quantum"] + .border-card .border-sample{--sample:#12d9b0}
+.border-choice input[value="triple-orbit"] + .border-card .border-sample{--sample:#30cf83}
+.border-choice input[value="photon-collision"] + .border-card .border-sample{--sample:#e849a5}
+.border-choice input[value="elastic-beam"] + .border-card .border-sample{--sample:#8a70ec}
+.border-choice input[value="laser-sweep"] + .border-card .border-sample{--sample:#11dca7}
+.border-choice input[value="liquid-mercury"] + .border-card .border-sample{--sample:#879bb2}
+.border-choice input[value="liquid-emerald"] + .border-card .border-sample{--sample:#10b77c}
+.border-choice input[value="viscous-flow"] + .border-card .border-sample{--sample:#f08a36}
+.border-choice input[value="liquid-wave"] + .border-card .border-sample{--sample-a:#00d7ba;--sample-b:#489fff;--sample-c:#245fff}
+.border-choice input[value="plasma-fusion"] + .border-card .border-sample{--sample-a:#ff5f8c;--sample-b:#ec51c8;--sample-c:#a755ff}
+.border-choice input[value="northern-lights"] + .border-card .border-sample{--sample-a:#4be6a2;--sample-b:#10cfdf;--sample-c:#4278ff}
+.border-choice input[value="nebula-aurora"] + .border-card .border-sample{--sample-a:#ff59bc;--sample-b:#a36aff;--sample-c:#536bff}
+.border-choice input[value="solar-aurora"] + .border-card .border-sample{--sample-a:#f7d46b;--sample-b:#ffad46;--sample-c:#ff634c}
+.border-choice input[value="ocean-aurora"] + .border-card .border-sample{--sample-a:#3d90ff;--sample-b:#1dd6ef;--sample-c:#00dcb5}
+.border-choice input[value="polar-halo"] + .border-card .border-sample{--sample-a:#96c3ff;--sample-b:#c8f3ff;--sample-c:#6a9aff}
+.border-choice input[value="chromatic-gradient"] + .border-card .border-sample{--sample-a:#9a5cff;--sample-b:#ff57b9;--sample-c:#25c9f4}
+.border-choice input[value="prismatic-gradient"] + .border-card .border-sample{--sample-a:#45e6b2;--sample-b:#ff80d5;--sample-c:#8867ff}
+.border-choice input[value="metallic-gradient"] + .border-card .border-sample{--sample-a:#8f7756;--sample-b:#e7c88c;--sample-c:#ad8b54}
+.border-choice input[value="mesh-gradient"] + .border-card .border-sample{--sample-a:#638dff;--sample-b:#62bedb;--sample-c:#d093ae}
+.border-choice input[value="holographic-gradient"] + .border-card .border-sample{--sample-a:#ffa6d9;--sample-b:#9cf7d6;--sample-c:#b4a7ff}
 .flow-border[data-flow-style="quantum"] .beam-two,.flow-border[data-flow-style="triple-orbit"] .beam-two,.flow-border[data-flow-style="triple-orbit"] .beam-three,.flow-border[data-flow-style="photon-collision"] .beam-two,.flow-border[data-flow-style="liquid-mercury"] .beam-two,.flow-border[data-flow-style="liquid-mercury"] .beam-three,.flow-border[data-flow-style="liquid-emerald"] .beam-two,.flow-border[data-flow-style="liquid-emerald"] .beam-three,.flow-border[data-flow-style="viscous-flow"] .beam-two,.flow-border[data-flow-style="viscous-flow"] .beam-three{display:block}
 .flow-border[data-flow-style="quantum"] .beam-one{stroke:#0de6bd;stroke-dasharray:5 95;stroke-width:.9;opacity:1;filter:drop-shadow(0 0 4px #0de6bd)}
 .flow-border[data-flow-style="quantum"] .beam-two{stroke:#a9ffeb;stroke-dasharray:12 88;stroke-width:1.2;opacity:.4;animation-delay:-5.88s;filter:drop-shadow(0 0 5px #35e9c3)}
